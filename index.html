@@ -19,7 +19,7 @@ button:disabled{opacity:.45}.main{background:var(--y);box-shadow:0 4px 0 #b28e00
 .hero canvas{width:100%;height:min(48vh,430px)}.hero .row{margin-top:14px}.stack{display:grid;gap:12px}
 .levels{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}
 .levels button{width:100%;height:100%;justify-content:flex-start;text-align:left;background:var(--deep);color:#fff;padding:10px 14px;font-weight:600}
-.levels canvas{width:62px;height:62px;pointer-events:none}.stars{display:block;color:#8a74b8;font-size:20px;letter-spacing:3px;line-height:1.1}.stars i{color:var(--y);font-style:normal}
+.levels canvas{flex:none;width:62px;height:62px;pointer-events:none}
 /* Scannen */
 .cam{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:1;max-height:62vh;margin:0 auto 12px;width:100%;max-width:62vh}.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.msg{background:var(--deep);padding:12px 14px;border-radius:12px;text-align:center;font-weight:600}
 .flash{animation:fl .4s}@keyframes fl{0%{box-shadow:inset 0 0 0 200px #fff}}
@@ -41,6 +41,9 @@ dialog{border:0;border-radius:22px;padding:18px;width:min(94vw,440px);max-height
 .badge{display:inline-block;background:#ece7f5;border-radius:8px;padding:3px 9px;font-size:14px;font-weight:600;margin-bottom:6px}
 @media(min-width:820px){.play{grid-template-columns:minmax(0,1.15fr) minmax(340px,.85fr);grid-template-rows:auto minmax(420px,1fr);column-gap:24px}.play.two{grid-template-rows:minmax(420px,1fr)}.play .dots{grid-column:1/-1}.play .card{align-self:center}}
 @media(max-width:819px){.play.two{grid-template-rows:minmax(240px,1fr) auto}.play .card{border-radius:20px;padding:14px 16px}}
+.levels .next{box-shadow:inset 0 0 0 3px var(--y)}.levels small{display:block;font-weight:500;font-size:14px;margin-top:2px}.levels .ck{margin-left:auto;font-size:22px;font-weight:800;color:#7be39a}
+.opts .rec{display:block}.opts .rec b{display:block;margin-bottom:6px}.opts .rec span{display:flex;gap:3px;flex-wrap:wrap}.opts .mv{gap:12px}.why{background:#fff3b0;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-weight:600}.pad.few{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
+.big6{font-size:20px;letter-spacing:4px;font-weight:800}
 .sheet{display:grid;gap:14px}.case{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-top:2px solid #ece7f5}.case canvas{width:96px;height:96px;background:var(--bg);border-radius:12px}.case .strip{margin:6px 0 0}
 .hold2{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;margin-bottom:10px}.hold2 i{width:18px;height:18px;border-radius:5px;box-shadow:0 0 0 2px var(--ink);margin-left:8px}.hold2 i:first-child{margin-left:2px}
 .now.big{margin:0 0 14px;min-height:92px}.now.big h2{font-size:30px}.main.go{width:100%;min-height:72px;font-size:24px}.mini{margin-top:12px;flex-wrap:nowrap;gap:8px}.mini button{flex:1 1 auto;font-size:15px;padding:8px 6px}
@@ -205,7 +208,7 @@ const FIND = [
     if (sortStr(c) != sortStr(['y', center(t, 'F'), center(t, 'R')])) return;
     const f = { focus: [1, 1, 1] };
     if (t[at(1, 1, 1, 'R')] == 'y') return { id: 'rechts', alg: SEXY, ...f };
-    if (t[at(1, 1, 1, 'F')] == 'y') return { id: 'vorne', alg: "U R U' R'", ...f };
+    if (t[at(1, 1, 1, 'F')] == 'y') return { id: 'vorne', alg: rep(SEXY, 5), ...f }; // ein Rezept für alle Lagen: wiederholen, bis Gelb unten ist
     return { id: 'oben', alg: rep(SEXY, 3), ...f };
   }) || search(s, t => colorsAt(t, 1, -1, 1).includes('y') && !cornerIn(t, 1, 1) && { id: 'steckt', alg: SEXY, focus: [1, -1, 1] }, [0]),
   // 3 Mitte
@@ -559,30 +562,33 @@ function icon(m, size = 40) {
   if (m[1] == '2') h += '<circle cx="24" cy="24" r="11" fill="#1d1230" stroke="#fff" stroke-width="2"/><text x="24" y="29" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">2×</text>';
   return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 48 48" role="img" aria-label="' + SAY[m] + '">' + h + '</svg>';
 }
-// c(t) bekommt den Würfel in der richtigen Haltung: vorne/rechts = Mittelfarben
-const STAGES = [
-  { name: 'Gelbe Blume', goal: 'Vier gelbe Felder rund um die weiße Mitte. Es sieht aus wie eine Blume.', ask: 'Wo ist das gelbe Feld?', rule: 'Zuerst oben Platz machen. Dann das gelbe Feld nach oben drehen.',
-    cases: { rechts: ['In der Mitte, auf der rechten Seite', 'Drehst du vorne, klappt Gelb nach oben.'], mitte: ['In der Mitte, auf der vorderen Seite', 'Drehst du rechts hoch, liegt Gelb oben.'], unten: ['Vorne unten', 'Zuerst in die Mitte drehen, dann nach oben.'], oben: ['Vorne oben', 'Der Stein ist verkehrt herum. Er muss einmal herunter und wieder hoch.'], boden: ['Ganz unten, auf der Unterseite', 'Zweimal vorne drehen bringt Gelb nach oben.'] } },
-  { name: 'Gelbes Kreuz', goal: 'Das gelbe Kreuz ist unten. Auf jeder Seite passt die Farbe zur Mitte.', ask: 'Welcher Zug bringt das gelbe Feld nach unten?', rule: 'Oben drehen, bis die Farbe zur Mitte passt. Dann vorne zweimal drehen.',
-    cases: { passt: ['Vorne zweimal drehen', 'Die Farbe passt zur Mitte. Jetzt kommt der Stein nach unten.'] }, fake: ['Rechts hoch', 'Oben zweimal drehen'] },
-  { name: 'Gelbe Ecken', goal: 'Die unterste Reihe ist rundherum fertig.', ask: 'Was siehst du an der Ecke vorne rechts?', rule: 'Schau, wohin Gelb zeigt. Rechts: mit „Rechts hoch“ anfangen. Vorne: mit „Oben nach links“ anfangen.',
-    cases: { rechts: ['Gelb zeigt nach rechts', 'Hoch, links, runter, rechts: Diese vier Züge setzen die Ecke ein.'], vorne: ['Gelb zeigt nach vorne', 'Zuerst oben, dann rechts, dann beides zurück.'], oben: ['Gelb zeigt nach oben', 'Die gleichen vier Züge, dreimal hintereinander.'], steckt: ['Die Ecke unten ist falsch', 'Diese vier Züge holen sie heraus. Danach setzt du sie richtig ein.'] } },
-  { name: 'Mittlere Reihe', goal: 'Die unteren zwei Reihen sind fertig.', ask: 'Wohin muss der Stein vorne oben?', rule: 'Die Farbe oben auf dem Stein sagt dir, wohin er muss. Dreh ihn zuerst in die andere Richtung weg.',
-    cases: { rechts: ['Nach rechts', 'Zuerst weg vom Ziel. Dann holst du die Ecke und setzt beide zusammen ein.'], links: ['Nach links', 'Genau wie nach rechts, nur gespiegelt.'], steckt: ['Er steckt falsch in der Mitte', 'Mit den Zügen für „Nach rechts“ kommt er heraus.'] } },
-  { name: 'Weißes Kreuz', goal: 'Oben ist ein weißes Kreuz. Die Ecken sind noch egal.', ask: 'Was siehst du oben in Weiß?', rule: 'Aus dem Punkt wird ein Winkel, dann eine Linie, dann das Kreuz. Die Züge sind immer gleich.',
-    cases: { punkt: ['Nur einen Punkt', 'Mach die Züge einmal, dann entsteht ein Winkel.'], winkel: ['Einen Winkel', 'So halten: Der Winkel zeigt nach hinten und links. Danach kommt die Linie.'], linie: ['Eine Linie', 'So halten: Die Linie geht von links nach rechts. Danach ist das Kreuz fertig.'] } },
-  { name: 'Weiße Kanten', goal: 'Das weiße Kreuz passt auf allen vier Seiten zur Mitte.', ask: 'Wo passt die Farbe oben schon zur Mitte?', rule: 'Oben drehen, bis zwei Seiten passen. Halte sie hinten und rechts.',
-    cases: { nachbarn: ['Hinten und rechts', 'Die Züge tauschen die zwei anderen.'], gegen: ['Vorne und hinten', 'Mach die Züge einmal, dann passen zwei Seiten nebeneinander.'], fertig: ['Alle vier', 'Nur noch oben drehen, dann passt alles.'] } },
-  { name: 'Ecken an den Platz', goal: 'Jede weiße Ecke ist am richtigen Platz. Sie darf noch verdreht sein.', ask: 'Welche Ecke ist schon am richtigen Platz?', rule: 'Eine Ecke ist richtig, wenn sie die drei Farben ihrer Seiten hat. Halte sie vorne rechts.',
-    cases: { eine: ['Die vorne rechts', 'Sie bleibt, die drei anderen wandern im Kreis.'], keine: ['Keine', 'Mach die Züge einmal, dann stimmt eine.'] }, fake: ['Alle vier'] },
-  { name: 'Ecken drehen', goal: 'Der ganze Würfel ist gelöst.', ask: 'Wohin zeigt Weiß an der Ecke vorne rechts?', rule: 'Runter, links, hoch, rechts: wiederholen, bis Weiß oben ist. Dann nur oben drehen und die nächste Ecke holen.',
-    cases: { rechts: ['Nach rechts', 'Zweimal die vier Züge. Unten sieht es dabei kaputt aus, das ist normal.'], vorne: ['Nach vorne', 'Viermal die vier Züge. Unten sieht es dabei kaputt aus, das ist normal.'], fertig: ['Nach oben', 'Alle Ecken stimmen. Nur noch oben drehen.'] } }
-];
-const ALGS_OF = [
-  [['rechts', "F'"], ['mitte', 'R'], ['unten', "F' U' R"], ['oben', "F U' R"], ['boden', 'F2']], [['passt', 'F2']],
-  [['rechts', SEXY], ['vorne', "U R U' R'"], ['oben', SEXY, 3], ['steckt', SEXY]], [['rechts', ALG.right], ['links', ALG.left], ['steckt', ALG.right]],
-  [['punkt', ALG.cross], ['winkel', ALG.cross], ['linie', ALG.cross]], [['nachbarn', ALG.edges], ['gegen', ALG.edges]],
-  [['eine', ALG.corners], ['keine', ALG.corners]], [['rechts', ALG.twist, 2], ['vorne', ALG.twist, 4]]
+// Die sechs Rezepte. say: [Anzahl Züge, was dabei passiert], see: daran erkennt man den Fall, place: so bereitet man ihn vor
+const REC = {
+  v: { name: 'Der Aufzug', alg: SEXY, see: 'Eine gelbe Ecke liegt oben, genau über ihrem Platz.', place: 'Such oben eine Ecke mit Gelb. Sie kommt vorne rechts über ihren Platz: Ihre anderen zwei Farben passen zu den Mitten.', until: 'Wiederholen, bis Gelb unten ist.',
+    say: [[1, 'Der Aufzug fährt hoch'], [1, 'Die Ecke steigt ein'], [1, 'Der Aufzug fährt runter'], [1, 'Oben wieder zurück']] },
+  kr: { name: 'Kante nach rechts', alg: ALG.right, see: 'Eine Kante ohne Weiß liegt vorne oben. Ihre obere Farbe gehört nach rechts.', place: 'Such oben eine Kante ohne Weiß. Dreh oben, bis ihre vordere Farbe zur Mitte passt.',
+    say: [[1, 'Zuerst weg vom Ziel'], [3, 'Kante und Ecke werden ein Paar'], [4, 'Das Paar geht zusammen hinein']] },
+  kl: { name: 'Kante nach links', alg: ALG.left, see: 'Eine Kante ohne Weiß liegt vorne oben. Ihre obere Farbe gehört nach links.', place: 'Such oben eine Kante ohne Weiß. Dreh oben, bis ihre vordere Farbe zur Mitte passt.',
+    say: [[1, 'Zuerst weg vom Ziel'], [3, 'Kante und Ecke werden ein Paar'], [4, 'Das Paar geht zusammen hinein']] },
+  f: { name: 'Vorne auf, Aufzug, vorne zu', alg: ALG.cross, see: 'Unten sind zwei Reihen fertig. Oben fehlt das weiße Kreuz.', place: 'Schau auf das Weiß oben. Ein Winkel zeigt nach hinten und links. Eine Linie liegt quer.', until: 'Wiederholen, bis das Kreuz da ist.',
+    say: [[1, 'Vorne auf'], [4, 'Der Aufzug, den du schon kennst'], [1, 'Vorne wieder zu']] },
+  k: { name: 'Kanten tauschen', alg: ALG.edges, see: 'Das weiße Kreuz ist da, aber nicht jede Seite passt zur Mitte.', place: 'Dreh oben, bis zwei Seiten zur Mitte passen. Halte sie hinten und rechts.',
+    say: [[4, 'Rechts hoch und runter, oben immer nach links'], [3, 'Noch einmal hoch und runter, oben zweimal'], [1, 'Oben nach links, fertig']] },
+  e: { name: 'Ecken tauschen', alg: ALG.corners, see: 'Das Kreuz passt rundherum. Ecken sind am falschen Platz.', place: 'Such eine Ecke, deren drei Farben schon zu ihren Seiten gehören. Halte sie vorne rechts. Gibt es keine, ist es egal.',
+    say: [[4, 'Erst rechts hoch, dann links hoch'], [4, 'Erst rechts runter, dann links runter']] },
+  u: { name: 'Der Aufzug nach unten', alg: ALG.twist, see: 'Alle Ecken sind am Platz, aber Weiß zeigt zur Seite.', place: 'Nur oben drehen, bis eine verdrehte Ecke vorne rechts ist.', until: 'Wiederholen, bis Weiß oben ist.',
+    say: [[1, 'Der Aufzug fährt runter'], [1, 'Unten nach links'], [1, 'Der Aufzug fährt hoch'], [1, 'Unten zurück']] }
+};
+const recOf = t => t.stage < 2 || !t.alg.length ? null : ['v', t.id == 'links' ? 'kl' : 'kr', 'f', 'k', 'e', 'u'][t.stage - 2];
+// Die sieben Lektionen: st = Stufen des Lehrers, show = Beispielfall zum Zuschauen
+const LESSONS = [
+  { name: 'Gelbes Kreuz', st: [0, 1], goal: 'Unten entsteht ein gelbes Kreuz.', how: 'Dafür brauchst du kein Rezept. Du sammelst die gelben Kanten zuerst oben rund um Weiß. Dann klappst du jede nach unten.', show: 'rechts' },
+  { name: 'Gelbe Ecken', st: [2], rec: ['v'], goal: 'Die unterste Reihe wird fertig.', show: 'rechts' },
+  { name: 'Mittlere Reihe', st: [3], rec: ['kr', 'kl'], goal: 'Die zweite Reihe wird fertig.', show: 'rechts' },
+  { name: 'Weißes Kreuz', st: [4], rec: ['f'], goal: 'Oben entsteht ein weißes Kreuz.', show: 'linie' },
+  { name: 'Kreuz passend machen', st: [5], rec: ['k'], goal: 'Das weiße Kreuz passt auf jeder Seite zur Mitte.', show: 'nachbarn' },
+  { name: 'Ecken an ihren Platz', st: [6], rec: ['e'], goal: 'Jede weiße Ecke kommt an ihren Platz. Verdreht darf sie noch sein.', show: 'eine' },
+  { name: 'Letzte Ecken drehen', st: [7], rec: ['u'], goal: 'Der Würfel wird gelöst.', show: 'rechts' }
 ];
 // Welche Steine zählen in dieser Stufe? Der Rest wird blass.
 function maskFor(stage, s) {
@@ -594,17 +600,207 @@ function maskFor(stage, s) {
   return m;
 }
 
+// ---------- Selbst lösen lernen ----------
+// Ein Schritt = hinschauen, Rezept erkennen, Rezept machen. Etwa 20 bis 25 Schritte lösen jeden Würfel.
+let G = null, V = null; // G: laufende Übung, V: ihr 3D-Würfel
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const alive = g => g == G && V?.cv.isConnected;
+const card = h => { $('#card').innerHTML = h; };
+const strip = (l, at = -1, hide) => '<div class="strip">' + l.map((m, i) => '<span class="' + (i < at ? 'd' : i == at ? 'n' : '') + '">' + (hide && i >= at ? '?' : icon(m, 34)) + '</span>').join('') + '</div>';
+const recAlg = k => parse(REC[k].alg);
+const focusOf = t => t.focus ? PIECES[t.focus.join()].map(i => t.ready[i]) : null;
+const paint = (s, arrow = null) => V.set(s, { mask: G.t && !G.full ? maskFor(G.t.stage, s) : null, focus: G.focus, arrow });
+const low = t => V.look(VIEW0.yaw, t.stage == 0 && t.id == 'boden' ? -.45 : VIEW0.pitch);
+const EX = {};
+function example(st, id) { const k = st + id; if (!EX[k]) for (let i = 0; i < 900 && !EX[k]; i++) { let s = scramble(st), t, n = 0; while ((t = nextTask(s, false)) && t.stage == st && n++ < 9) { if (t.id == id) { EX[k] = t; break; } if (st == 7) break; s = t.end; } } return EX[k]; }
+function randomTask(st) { let t; do t = nextTask(scramble(st), false); while (!t.alg.length); return t; }
+const shuffle = a => a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+
+function learn() {
+  G = null; const nxt = save.les.indexOf(false), all = nxt < 0, name = i => i ? i + '. ' + LESSONS[i - 1].name : 'So funktioniert es';
+  show(topBar('Selbst lösen lernen') + '<h2>Schauen, Rezept, fertig</h2><p>Mit sechs kurzen Rezepten löst du jeden Würfel in etwa 20 bis 25 Schritten. Weiß bleibt immer oben.</p><div class="stack">'
+    + (all ? '<button class="main" id="whole">Ganzen Würfel üben</button>' : '<button class="main" id="nxt">' + (nxt ? 'Weiter mit ' : 'Start: ') + name(nxt) + '</button>')
+    + (save.own ? '<button id="res">Meinen Würfel weiterlösen</button>' : '') + '</div><ol class="levels" style="margin-top:16px">'
+    + save.les.map((d, i) => '<li><button data-k="' + i + '"' + (i == nxt ? ' class="next"' : '') + '><canvas></canvas><span>' + name(i) + '<small>' + (i ? LESSONS[i - 1].goal : 'In zwei Minuten verstehen, was ein Rezept ist.') + '</small></span>' + (d ? '<span class="ck" role="img" aria-label="geschafft">✓</span>' : '') + '</button></li>').join('') + '</ol>'
+    + '<h2 style="margin-top:22px">Alles zusammen</h2><div class="stack">' + (all ? '' : '<button class="ghost" id="whole">Ganzen Würfel am Bildschirm üben</button>') + '<button class="ghost" id="mine">Mit meinem echten Würfel</button><button class="ghost" id="sheet">Alle Rezepte auf einen Blick</button><button class="ghost" id="clock">Stoppuhr</button></div>');
+  const goal = i => { if (!i) return [SOLVED, null]; const st = LESSONS[i - 1].st.at(-1), s = st == 6 ? moves(SOLVED, invert(parse(rep(ALG.twist, 2) + ' U ' + rep(ALG.twist, 4) + " U'"))) : SOLVED; return [s, st > 5 ? null : maskFor(st, s)]; };
+  app.querySelectorAll('.levels canvas').forEach((c, i) => { const [s, mask] = goal(i); thumb(c, s, { mask }); });
+  const open = i => i ? lesson(i) : intro();
+  app.querySelectorAll('.levels button').forEach(b => b.onclick = () => open(+b.dataset.k));
+  on('#back', home); on('#nxt', () => open(nxt)); on('#whole', () => whole(scramble(), false)); on('#res', () => whole([...save.own.s], true, save.own)); on('#mine', () => scan(true)); on('#sheet', sheet); on('#clock', clock);
+}
+const passed = i => { save.les[i] = true; store(); };
+function board(title, n) {
+  show(topBar(title) + '<div class="play"><div class="way" aria-hidden="true">' + (n ? '<span style="flex:1">' + '<i></i>'.repeat(n) + '</span>' : '') + '</div><div class="cube"><canvas id="cv" aria-label="3D-Würfel, zum Drehen ziehen"></canvas></div><div class="card" id="card" aria-live="polite"></div></div>');
+  V = new CubeView($('#cv')); on('#back', learn);
+}
+const bar = k => app.querySelectorAll('.way i').forEach((d, i) => d.className = i < k ? 'd' : i == k ? 'n' : '');
+
+// ---------- So funktioniert es ----------
+function intro() {
+  G = { full: true }; const g = G; board('So funktioniert es', 4);
+  const page = (k, h, b, f) => { bar(k); card(h + '<button class="main" id="ok" style="width:100%;margin-top:6px">' + b + '</button>'); on('#ok', f); };
+  const one = () => { V.set(scramble()); page(0, '<h2>Warum schafft die App es in 22 Zügen?</h2><p>Sie probiert Tausende Wege durch und nimmt einen kurzen. Diesen Weg kann kein Mensch sehen, und er ist jedes Mal anders.</p><p><b>Du lernst etwas Besseres:</b> sechs Rezepte, die immer gleich sind.</p>', 'Weiter', two); };
+  const two = () => {
+    const kind = n => new Set(SLOT.map((_, i) => i).filter(i => PIECE_OF[i].length == n));
+    page(1, '<h2>Drei Arten von Steinen</h2><div class="opts"><button data-n="1"><span><b>Mitte:</b> bleibt immer am Platz. Sie zeigt, welche Farbe die Seite bekommt.</span></button><button data-n="2"><span><b>Kante:</b> hat zwei Farben.</span></button><button data-n="3"><span><b>Ecke:</b> hat drei Farben.</span></button></div>', 'Weiter', three);
+    const pick = n => { V.set(SOLVED, { mask: kind(n) }); app.querySelectorAll('[data-n]').forEach(b => b.classList.toggle('sel', b.dataset.n == n)); }; app.querySelectorAll('[data-n]').forEach(b => b.onclick = () => pick(+b.dataset.n)); pick(1);
+  };
+  const three = async () => { // der Aufzug in Bildern
+    const t = example(2, 'rechts'), say = REC.v.say.map(x => x[1]); let i = 0; const m = t.alg;
+    const draw = () => {
+      V.set(moves(t.ready, m.slice(0, i)), { mask: maskFor(2, t.ready), focus: focusOf(t), arrow: m[i] || null });
+      if (i == 4) return page(2, '<h2>Die Ecke ist drin</h2><p>Das ist ein Rezept: ein paar Züge, die einen Stein an seinen Platz bringen und den Rest wieder aufräumen.</p>' + strip(m, 4), 'Weiter', four);
+      page(2, '<h2>' + (i + 1) + '. ' + say[i] + '</h2><p>' + (i ? 'Achte auf die Ecke mit dem rosa Rand.' : 'Die Ecke mit dem rosa Rand soll nach unten. Die rechte Seite ist ihr Aufzug.') + '</p>' + strip(m, i), SAY[m[i]], async () => { $('#ok').disabled = true; snd.turn(); V.o.arrow = null; await V.turn(m[i], 500); if (!alive(g)) return; i++; draw(); });
+    }; draw();
+  };
+  const four = () => {
+    let n = 0, s = SOLVED; V.set(s);
+    const draw = () => {
+      if (n == 6) { snd.win(); confetti(); return page(3, '<h2>Wieder gelöst!</h2><p>Sechsmal dasselbe Rezept, und alles ist wie vorher. Ein Rezept macht immer genau dasselbe. Du musst nur erkennen, <b>wann</b> du es brauchst.</p>', 'Zu Lektion 1', () => { passed(0); lesson(1); }); }
+      page(3, '<h2>' + (n ? 'Und noch einmal' : 'Jetzt ein Zaubertrick') + '</h2><p>' + (n ? 'Der Würfel sieht verdreht aus. Mach einfach weiter.' : 'Der Würfel ist gelöst. Mach den Aufzug sechsmal hintereinander und schau, was passiert.') + '</p><p class="big6" role="img" aria-label="' + n + ' von 6">' + '●'.repeat(n) + '○'.repeat(6 - n) + '</p>', 'Aufzug machen', async () => { $('#ok').disabled = true; for (const m of recAlg('v')) { snd.turn(); await V.turn(m, 190); if (!alive(g)) return; } n++; draw(); });
+    }; draw();
+  };
+  one();
+}
+
+// ---------- Lektionen: zuschauen, nachmachen, erkennen ----------
+function lesson(k) { G = { k, r: 0 }; board(k + '. ' + LESSONS[k - 1].name, 6); show1(); }
+function setTask(t) { G.t = t; G.focus = focusOf(t); low(t); }
+// Zug für Zug vorspielen. text(i) liefert die Zeile unter der Überschrift
+async function run(g, s, l, ms, each) { for (let i = 0; i < l.length; i++) { each?.(i); paint(s, ms > 300 ? l[i] : null); if (ms > 300) { await wait(420); if (!alive(g)) return null; V.o.arrow = null; } snd.turn(); await V.turn(l[i], ms); if (!alive(g)) return null; s = move(s, l[i]); } paint(s); return s; }
+const partAt = (k, i) => { let n = i % recAlg(k).length; for (const [c, x] of REC[k].say) { if (n < c) return x; n -= c; } };
+const rounds = (k, t) => t.alg.length / recAlg(k).length;
+function show1() {
+  const L1 = LESSONS[G.k - 1], g = G, rec = L1.rec?.[0], t = example(L1.st[0], L1.show); bar(0); setTask(t); paint(t.ready);
+  card('<span class="badge">Zuschauen</span><h2>' + L1.goal + '</h2><p>' + (L1.how || '<b>So erkennst du es:</b> ' + REC[rec].see) + '</p><button class="main go" id="ok">Zeig es mir</button>');
+  on('#ok', async () => {
+    let s = t.ready;
+    if (!rec) { // Blume und Umklappen
+      card('<span class="badge">Zuschauen</span><h2>Gelb nach oben holen</h2><p>Ein Zug, und das gelbe Feld liegt neben Weiß.</p>' + strip(t.alg)); if (!await run(g, s, t.alg, 650)) return; await wait(900); if (!alive(g)) return;
+      const u = example(1, 'passt'); setTask(u); card('<span class="badge">Zuschauen</span><h2>Dann umklappen</h2><p>Die zweite Farbe passt zur Mitte. Vorne zweimal drehen, und Gelb ist unten.</p>' + strip(u.alg)); if (!await run(g, u.ready, u.alg, 650)) return;
+    } else {
+      const head = i => card('<span class="badge">' + REC[rec].name + '</span><h2>' + partAt(rec, i) + '</h2>' + strip(recAlg(rec), i % recAlg(rec).length) + (rounds(rec, t) > 1 ? '<p>' + ((i / recAlg(rec).length | 0) + 1) + '. Mal</p>' : ''));
+      s = await run(g, s, t.alg, 560, head); if (!s) return;
+      if (t.stage == 7) for (let q; q = nextTask(s, true);) { // letzte Ecken bis zum Ende zeigen
+        card('<span class="badge">' + REC[rec].name + '</span><h2>Weiß ist oben. Jetzt nur oben drehen.</h2><p>So kommt die nächste Ecke nach vorne rechts. Unten sieht es kaputt aus, das wird von selbst wieder gut.</p>'); G.focus = null; await wait(700); if (!alive(g)) return; s = await run(g, s, q.prep, 520); if (!s) return; G.focus = focusOf(q); s = await run(g, s, q.alg, 260); if (!s) return;
+      }
+    }
+    await wait(500); if (!alive(g)) return; snd.ok();
+    card('<span class="badge">Zuschauen</span><h2>' + (rec ? REC[rec].name : 'So geht es') + '</h2><p>' + (rec ? '<b>Wann?</b> ' + REC[rec].see + (REC[rec].until ? ' ' + REC[rec].until : '') : 'Gelb nach oben holen, dann umklappen. Viermal, fertig.') + '</p>' + (rec ? strip(recAlg(rec)) : '') + '<div class="stack"><button class="main go" id="ok">Jetzt ich</button><button id="ag">Nochmal zeigen</button></div>');
+    on('#ok', () => { G.r = 1; rec ? tap(1) : askRound(); }); on('#ag', show1);
+  });
+}
+// Nachmachen: erst mit Bildern, dann aus dem Kopf. Nur die Tasten, die im Rezept vorkommen
+function tap(n) {
+  const L1 = LESSONS[G.k - 1], g = G, two = L1.rec[1] && n == 2; let t = two ? example(L1.st[0], 'links') : n == 1 ? example(L1.st[0], L1.show) : null; while (!t) { const x = randomTask(L1.st[0]); if (recOf(x) == L1.rec[0]) t = x; }
+  const rec = recOf(t), l = recAlg(rec), keys = [...new Set(l)].sort(), hide = n == 2 && !two; let i = 0, bad = 0, hint = false; bar(G.r); setTask(t); paint(t.ready);
+  const draw = () => {
+    card('<span class="badge">' + (hide ? 'Aus dem Kopf' : 'Nachmachen') + '</span><h2>' + partAt(rec, i) + '</h2>' + strip(l, i, hide && !hint) + (i ? '' : two ? '<p>Dasselbe Rezept, nur gespiegelt.</p>' : '') + '<div class="pad few">' + keys.map(m => '<button data-m="' + m + '">' + icon(m, 40) + '<small>' + SAY[m].replace(' drehen', '') + '</small></button>').join('') + '</div>' + (hide ? '<button class="plain" id="tip" style="padding-left:0">Tipp</button>' : ''));
+    app.querySelectorAll('.pad button').forEach(b => b.onclick = async () => {
+      if (b.dataset.m != l[i]) { snd.no(); buzz(80); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); if (++bad % 2 == 0) { hint = true; draw(); } return; }
+      snd.turn(); hint = false; V.o.arrow = null; const p = V.turn(l[i], 240); i++; if (i < l.length) return draw();
+      app.querySelectorAll('.pad button').forEach(x => x.disabled = true); await p; if (!alive(g)) return;
+      const more = rounds(rec, t) - 1; if (more) { card('<span class="badge">' + REC[rec].name + '</span><h2>' + REC[rec].until + '</h2><p>Hier noch ' + more + '-mal. Das mache ich für dich.</p>'); await wait(900); if (!alive(g)) return; if (!await run(g, moves(t.ready, l), t.alg.slice(l.length), 190)) return; }
+      snd.ok(); card('<h2>Richtig!</h2><p>' + REC[rec].say.map(x => x[1]).join(' · ') + '</p><button class="main go" id="ok">Weiter</button>'); on('#ok', () => { G.r++; n == 1 ? tap(2) : askRound(); });
+    });
+    on('#tip', () => { hint = true; draw(); });
+  };
+  draw();
+}
+// Erkennen: Bild anschauen, richtiges Rezept wählen
+const recBtn = k => '<button class="rec" data-r="' + k + '"><b>' + REC[k].name + '</b><span>' + recAlg(k).map(m => icon(m, 26)).join('') + '</span></button>';
+const mvBtn = m => '<button class="mv" data-r="' + m + '">' + icon(m, 44) + '<span>' + SAY[m] + '</span></button>';
+function choices(t, known) { // {q, right, html}
+  const k = recOf(t); if (k) return { q: 'Welches Rezept passt?', right: k, l: shuffle([k, ...shuffle(Object.keys(REC).filter(x => x != k)).sort((a, b) => known.includes(b) - known.includes(a)).slice(0, 2)]).map(recBtn) };
+  const m = t.alg[0], pool = t.stage == 1 ? ['F2', 'R', 'U2'] : m == 'F' ? ['F', 'R', 'D'] : ["F'", 'R', 'F2'];
+  return { q: t.stage == 1 ? 'Wie kommt Gelb nach unten?' : m == t.alg.join(' ') ? 'Welcher Zug holt Gelb nach oben?' : 'Wie fängst du an?', right: m, l: shuffle(pool).map(mvBtn) };
+}
+function question(c, badge, done) {
+  let miss = 0; card('<span class="badge">' + badge + '</span><h2>' + c.q + '</h2><p class="why" id="why" hidden></p><div class="opts">' + c.l.join('') + '</div>');
+  app.querySelectorAll('.opts button').forEach(b => b.onclick = () => {
+    if (b.dataset.r == c.right) { snd.ok(); return done(miss); }
+    miss++; snd.no(); buzz(80); b.classList.add('no', 'shake'); b.disabled = true; const w = $('#why'); w.hidden = false; w.textContent = c.no?.[b.dataset.r] || (REC[b.dataset.r] ? 'Das nimmst du, wenn: ' + REC[b.dataset.r].see : 'Damit bleibt Gelb am falschen Platz. Probier einen anderen Zug.');
+  });
+}
+function overPlace() { // Ecke liegt oben, aber über dem falschen Platz
+  for (;;) { const s = scramble(2), c = colorsAt(s, 1, 1, 1); if (c.includes('y') && sortStr(c) != sortStr(['y', center(s, 'F'), center(s, 'R')])) return s; }
+}
+function askRound() {
+  const g = G, k = G.k, st = LESSONS[k - 1].st, known = LESSONS.slice(0, k).flatMap(l => l.rec || []); if (G.r > 5) return lessonDone(); bar(G.r);
+  const badge = 'Erkennen ' + (G.r - (k == 1 ? 0 : 2)) + ' von ' + (k == 1 ? 5 : 3), next = () => { G.r++; askRound(); };
+  const good = (h, p, s) => { card('<h2>' + h + '</h2><p>' + p + '</p><button class="main go" id="ok">Weiter</button>'); if (s) paint(s); on('#ok', next); };
+  if (k == 2) { // hier zählt, ob die Ecke über ihrem Platz liegt
+    const yes = G.r == 3 || (G.r == 5 && Math.random() < .5), t = yes ? randomTask(2) : null; if (t && t.id == 'steckt') return askRound();
+    const s = yes ? t.ready : overPlace(); G.t = { stage: 2, id: '' }; G.focus = colorsAt(s, 1, 1, 1); V.home(); paint(s); const [a, b] = [COLN[center(s, 'F')], COLN[center(s, 'R')]];
+    return question({ q: 'Liegt diese Ecke über ihrem Platz?', right: yes ? 'j' : 'n', no: { j: 'Schau auf ihre zwei anderen Farben. Vorne ist ' + a + ', rechts ist ' + b + '.', n: 'Schau genau: ' + a + ' und ' + b + ' sind beide an der Ecke.' }, l: ['<button data-r="j">Ja, jetzt den Aufzug machen</button>', '<button data-r="n">Nein, zuerst oben weiterdrehen</button>'] }, badge, async () => {
+      if (!yes) return good('Genau', 'Ihre Farben müssen zu den Mitten vorne und rechts passen. Erst dann kommt der Aufzug.');
+      const n = rounds('v', t); card('<h2>Genau: der Aufzug</h2><p>' + REC.v.until + ' Hier: ' + n + '-mal.</p>'); const e = await run(g, s, t.alg, 200); if (e) good('Gelb ist unten', 'Es waren ' + n + '-mal vier Züge. Du musst nicht zählen, nur auf Gelb schauen.');
+    });
+  }
+  const pick = k == 1 ? (G.r % 2 ? 0 : 1) : G.r == 4 && k > 3 ? 2 + Math.random() * (k - 2) | 0 : st[0]; let t; do t = randomTask(pick); while (t.id == 'steckt'); setTask(t); paint(t.ready);
+  question(choices(t, known), badge, async () => {
+    const r = recOf(t); card('<h2>Richtig!</h2><p>' + (r ? REC[r].see : t.stage ? 'Die Farbe passt zur Mitte, also umklappen.' : 'Jetzt liegt Gelb gleich neben Weiß.') + '</p>'); const e = await run(g, t.ready, t.alg, r ? 210 : 420); if (e) good('Richtig!', r ? '<b>Merk dir:</b> ' + REC[r].see + (REC[r].until ? ' ' + REC[r].until : '') : t.stage ? 'Die Farbe passt zur Mitte, also umklappen.' : 'Gelb liegt oben neben Weiß.');
+  });
+}
+function lessonDone() {
+  const k = G.k, L1 = LESSONS[k - 1]; passed(k); bar(9); snd.win(); confetti(); G.t = null; G.focus = null;
+  card('<h2>Lektion ' + k + ' geschafft</h2><p>' + (L1.rec ? 'Du kannst jetzt: <b>' + L1.rec.map(r => REC[r].name).join(' und ') + '</b>.' : 'Das gelbe Kreuz schaffst du jetzt ohne Rezept.') + '</p><div class="stack"><button class="main go" id="n">' + (k < 7 ? 'Weiter mit Lektion ' + (k + 1) : 'Ganzen Würfel üben') + '</button><button id="h">Schluss für heute</button></div>');
+  on('#n', () => k < 7 ? lesson(k + 1) : whole(scramble(), false)); on('#h', learn);
+}
+
+// ---------- Ganzer Würfel: am Bildschirm oder mit dem echten in der Hand ----------
+function ownStart(s) {
+  show(topBar('So hältst du den Würfel') + '<div class="play two"><div class="cube"><canvas id="cv"></canvas></div><div class="card">' + holdTag + '<h2>Jetzt löst du ihn mit Rezepten</h2><p>Das sind etwa 20 bis 25 Schritte, aber deutlich mehr einzelne Züge als im Spiel. Du kannst jederzeit Pause machen.</p><button class="main go" id="ok">Ich halte ihn so</button></div></div>');
+  new CubeView($('#cv')).set(s); on('#back', learn); on('#ok', () => whole(s, true));
+}
+function whole(s, own, at) { G = { s, own, tw: !!at?.tw, n: at?.n || 0, full: false }; board(''); nextStep(); }
+function nextStep() {
+  const g = G, t = nextTask(G.s, G.tw); if (G.own) { save.own = { s: G.s.join(''), tw: G.tw, n: G.n }; store(); }
+  if (!t) return wholeDone();
+  const part = LESSONS.findIndex(l => l.st.includes(t.stage)), r = recOf(t); $('.top b').textContent = (part + 1) + '. ' + LESSONS[part].name;
+  $('.way').innerHTML = '<span style="flex:1">' + LESSONS.map((_, i) => '<i class="' + (i < part ? 'd' : i == part ? 'n' : '') + '"></i>').join('') + '</span>';
+  setTask(t); const pre = [...(t.hold ? [t.hold] : []), ...t.prep], badge = 'Schritt ' + (G.n + 1);
+  const end = () => { G.s = t.end; G.tw = t.stage == 7; if (t.alg.length) G.n++; nextStep(); };
+  const known = LESSONS.slice(0, part + 1).flatMap(l => l.rec || []);
+  const see = () => { if (!t.alg.length) return end(); paint(t.ready); question(t.id == 'steckt' ? { ...choices(t, known), q: 'Dieser Stein steckt falsch. Welches Rezept holt ihn heraus?' } : choices(t, known), badge, () => {
+    if (g.own) return hand(t.ready, t.alg, i => r ? partAt(r, i) : '', end, r ? REC[r].name : badge);
+    (async () => { card('<h2>Richtig!</h2><p>' + (r ? (REC[r].until || REC[r].see) : 'Gelb kommt an seinen Platz.') + '</p>'); if (await run(g, t.ready, t.alg, 200)) { await wait(500); if (alive(g)) end(); } })();
+  }); };
+  if (!pre.length) return see();
+  const place = r ? REC[r].place : t.alg.length ? (t.stage ? 'Dreh oben, bis die zweite Farbe der gelben Kante zur Mitte passt.' : 'Such eine gelbe Kante und mach oben Platz für sie.') : 'Nur noch oben drehen, dann passt es.';
+  if (G.own) return hand(t.start, pre, () => place, see, 'Vorbereiten');
+  paint(t.start); card('<span class="badge">' + badge + '</span><h2>Zuerst vorbereiten</h2><p>' + place + '</p>' + strip(pre) + '<button class="main go" id="ok">Weiter</button>');
+  on('#ok', async () => { $('#ok').disabled = true; if (await run(g, t.start, pre, 420)) see(); });
+}
+// Züge zum Nachmachen mit dem echten Würfel
+function hand(s0, l, say, done, badge) {
+  let i = 0; const draw = () => {
+    if (i == l.length) return done(); const s = moves(s0, l.slice(0, i)), m = l[i], turn = m[0] == 'y'; paint(s, m);
+    card(holdAs(center(move(s, turn ? m : 'U'), 'F')) + '<div class="now">' + icon(m, 72) + '<div><span class="badge">' + badge + ', Zug ' + (i + 1) + ' von ' + l.length + '</span><h2>' + SAY[m] + '</h2></div></div><p>' + (turn ? 'Weiß bleibt oben. Danach ist <b>' + COLN[center(move(s, m), 'F')] + '</b> vorne.' : say(i)) + '</p><div class="row"><button id="pv"' + (i ? '' : ' disabled') + '>Zug zurück</button><button class="main grow" id="nx">Gemacht</button></div><p style="margin:8px 0 0"><button class="plain" id="re" style="padding-left:0">Mein Würfel sieht anders aus</button></p>');
+    on('#pv', () => { i--; draw(); }); on('#nx', () => { snd.turn(); buzz(15); i++; draw(); }); on('#re', () => ask('Würfel neu fotografieren und von dort weitermachen?', 'Neu fotografieren', () => scan(true)));
+  }; draw();
+}
+function wholeDone() {
+  const own = G.own, n = G.n; if (own) { save.own = null; save.solved++; store(); } G.t = null; G.focus = null; V.set(SOLVED); V.o.idle = true; app.querySelectorAll('.way i').forEach(d => d.className = 'd'); $('.top b').textContent = 'Geschafft'; snd.win(); confetti();
+  card('<h2>Gelöst!</h2><p>Du hast <b>' + n + ' Schritte</b> gebraucht, nur mit Hinschauen und Rezepten. ' + (own ? 'Das war dein echter Würfel.' : 'Probier es jetzt mit deinem echten Würfel.') + '</p><div class="stack"><button class="main go" id="n">Noch einmal</button><button id="h">Fertig</button></div>');
+  on('#n', () => own ? scan(true) : whole(scramble(), false)); on('#h', learn);
+}
+
+// ---------- Alle Rezepte auf einen Blick ----------
+function sheet() {
+  const row = k => { const st = { v: [2, 'rechts'], kr: [3, 'rechts'], kl: [3, 'links'], f: [4, 'winkel'], k: [5, 'nachbarn'], e: [6, 'eine'], u: [7, 'rechts'] }[k]; return '<div class="card"><h2>' + REC[k].name + '</h2>' + (k == 'kl' ? '<p>Dasselbe Rezept wie nach rechts, nur gespiegelt.</p>' : '') + '<div class="case" style="border:0;padding:0"><canvas data-k="' + st[0] + '" data-id="' + st[1] + '"></canvas><div><p style="margin:0"><b>Wann?</b> ' + REC[k].see + '</p></div></div><div class="strip">' + recAlg(k).map(m => '<figure>' + icon(m, 40) + '<figcaption>' + SAY[m].replace(' drehen', '') + '</figcaption></figure>').join('') + '</div>' + (REC[k].until ? '<p style="margin:0"><b>' + REC[k].until + '</b></p>' : '') + '</div>'; };
+  show(topBar('Alle Rezepte') + '<p>Geh von oben nach unten. Das erste, was noch nicht stimmt, sagt dir das Rezept. Davor kommt das gelbe Kreuz ohne Rezept.</p><div class="sheet">' + Object.keys(REC).map(row).join('') + '</div>');
+  on('#back', learn); const l = [...app.querySelectorAll('.case canvas')]; const go = () => { const c = l.shift(); if (!c?.isConnected) return; const st = +c.dataset.k, t = example(st, c.dataset.id); if (t) { c.width = c.height = 220; paintCube(c.getContext('2d'), 220, 220, t.ready, { mask: maskFor(st, t.ready), focus: focusOf(t), view: st == 4 ? { yaw: .5, pitch: 1 } : VIEW0, time: 400 }); } setTimeout(go, 0); }; go();
+}
+
 // ---------- App ----------
 const app = document.getElementById('app'), dlg = document.getElementById('dlg');
 const $ = (q, el = app) => el.querySelector(q), on = (q, f, el = app) => { const e = $(q, el); if (e) e.onclick = f; };
 const KEY = 'wuerfel-trainer-1';
-let save = { pts: Array(8).fill(0), solved: 0, best: 0, run: null, fast: 0, sound: true, voice: false, intro: false };
-try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && Array.isArray(v.pts) && v.pts.length == 8) save = { ...save, ...v }; } catch { }
+let save = { solved: 0, best: 0, run: null, fast: 0, sound: true, voice: false, les: Array(8).fill(false), own: null }; // les: 0 = Erklärung, 1 bis 7 = Lektionen
+try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v == 'object') save = { ...save, ...v }; } catch { }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
-const stars = p => p >= 8 ? 3 : p >= 5 ? 2 : p >= 2 ? 1 : 0;
-const helpLevel = st => save.pts[st] < 2 ? 0 : save.pts[st] < 5 ? 1 : 2;
-const gain = (st, n, cap = 9, floor = 0) => { const a = save.pts[st]; save.pts[st] = n > 0 ? Math.max(a, Math.min(cap, a + n)) : Math.max(Math.min(a, floor), a + n); store(); };
-const starHtml = p => '<span class="stars" role="img" aria-label="' + stars(p) + ' von 3 Sternen">' + [1, 2, 3].map(k => k <= stars(p) ? '<i>★</i>' : '★').join('') + '</span>';
 let AC; const beep = (f, d = .07, type = 'triangle', w = 0) => { if (!save.sound) return; try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + w; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d); } catch { } };
 const snd = { turn: () => beep(210, .05, 'square'), ok: () => [523, 659, 784].forEach((f, i) => beep(f, .14, 'triangle', i * .08)), no: () => beep(130, .18, 'sawtooth'), win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => beep(f, .25, 'triangle', i * .12)) };
 const buzz = n => { try { navigator.vibrate?.(n); } catch { } };
@@ -612,29 +808,17 @@ const confetti = () => { const c = document.createElement('div'); c.className = 
 const topBar = t => '<div class="top"><button class="ghost" id="back">Zurück</button><b>' + t + '</b></div>';
 const thumb = (cv, st, o) => { const k = 2, w = parseInt(getComputedStyle(cv).width) || 62; cv.width = cv.height = w * k; paintCube(cv.getContext('2d'), w * k, w * k, st, o); };
 const show = html => { stopCam(); try { speechSynthesis.cancel(); } catch { } if (dlg.open) dlg.close(); app.innerHTML = html; scrollTo(0, 0); };
-const stageGoal = [moves(SOLVED, 'F2 R2 B2 L2'), SOLVED, SOLVED, SOLVED, SOLVED, SOLVED, moves(SOLVED, invert(parse(rep(ALG.twist, 2) + ' U ' + rep(ALG.twist, 4) + " U'"))), SOLVED];
-const goalMask = k => { if (k > 5) return null; const m = maskFor(k, stageGoal[k]); return m; };
-
 // ---------- Start ----------
 const clockText = ms => { const x = Math.round(ms / 1000); return (x / 60 | 0) + ':' + String(x % 60).padStart(2, '0'); };
 function home() {
   const c = save.run;
   show('<div class="hero"><div class="hc"><canvas id="hv" aria-label="Drehbarer Zauberwürfel"></canvas></div><div><h1>' + (c ? 'Weiter geht’s' : 'Löse deinen Würfel') + '</h1><p>' + (c ? 'Noch ' + (c.a.length - c.i) + ' Züge, dann ist er gelöst.' : 'Mach sechs Fotos. Dann zeige ich dir etwa 22 Züge zum Nachmachen, und der Würfel ist gelöst.') + '</p><div class="stack">'
     + (c ? '<button class="main" id="go">Weiterspielen</button><button id="scan">Neuen Würfel fotografieren</button>' : '<button class="main" id="scan">Würfel fotografieren</button>')
-    + '<button class="ghost" id="learn">Später: ohne App lösen lernen</button></div>'
+    + '<button class="ghost" id="learn">Selbst lösen lernen</button></div>'
     + (save.solved ? '<p style="margin-top:14px"><b>' + save.solved + '-mal gelöst</b>' + (save.fast ? ', Rekord ' + clockText(save.fast) : '') + '</p>' : '') + '<p style="margin-top:6px"><button class="plain" id="snd" style="padding-left:0">Ton ' + (save.sound ? 'ausschalten' : 'einschalten') + '</button></p></div></div>');
   const v = new CubeView($('#hv'), { idle: true }); v.set(c ? moves(c.s, c.a.slice(0, c.i)) : scramble()); v.o.idle = true;
-  on('#go', play); on('#scan', scan); on('#learn', learn);
+  on('#go', play); on('#scan', () => scan()); on('#learn', learn);
   on('#snd', () => { save.sound = !save.sound; store(); home(); });
-}
-function learn() {
-  const total = save.pts.reduce((a, p) => a + stars(p), 0);
-  show(topBar('Ohne App lösen lernen') + '<p>Hier übst du die acht Stufen, mit denen man jeden Würfel auswendig löst. Das dauert länger. Du brauchst dafür keinen Würfel in der Hand, und Weiß bleibt immer oben, wie im Spiel.</p><div class="row"><button class="ghost grow" id="how">Kurz erklärt</button><button class="ghost grow" id="sheet">Spickzettel</button><button class="ghost grow" id="clock">Stoppuhr</button></div>'
-    + '<h2 style="margin-top:22px">' + total + ' von 24 Sternen</h2><ol class="levels" style="margin-top:8px">' + STAGES.map((s, i) => '<li><button data-k="' + i + '"><canvas></canvas><span>' + (i + 1) + '. ' + s.name + starHtml(save.pts[i]) + '</span></button></li>').join('') + '</ol><p style="margin-top:14px"><button class="plain" id="reset" style="padding-left:0">Sterne löschen</button></p>');
-  app.querySelectorAll('.levels canvas').forEach((x, i) => thumb(x, stageGoal[i], { mask: goalMask(i) }));
-  app.querySelectorAll('.levels button').forEach(b => b.onclick = () => first(() => train(+b.dataset.k)));
-  on('#back', home); on('#sheet', sheet); on('#how', () => basics(learn)); on('#clock', clock);
-  on('#reset', () => ask('Alle Sterne löschen?', 'Löschen', () => { save.pts = Array(8).fill(0); store(); learn(); }));
 }
 
 // ---------- Das Spiel: immer Weiß oben, Grün vorne ----------
@@ -677,14 +861,14 @@ function checkCard() {
   on('#y', () => { tock(); turnCard(); }); on('#no', () => findBack(g.i));
 }
 function findBack(max) {
-  const g = save.run; let i = g.i; const draw = () => { P.v.set(runState(i)); card('<h2>Kein Problem</h2><p>Blättere zurück. Bei welchem Bild sieht dein Würfel gleich aus?</p><div class="row"><button class="grow" id="a"' + (i > 0 ? '' : ' disabled') + '>Bild davor</button><button class="grow" id="b"' + (i < max ? '' : ' disabled') + '>Bild danach</button></div><div class="stack" style="margin-top:10px"><button class="main" id="ok">So sieht er aus</button><button id="new">Keines passt: neu fotografieren</button></div>'); on('#a', () => { i--; draw(); }); on('#b', () => { i++; draw(); }); on('#ok', () => { g.i = i; tock(); turnCard(); }); on('#new', scan); }; draw();
+  const g = save.run; let i = g.i; const draw = () => { P.v.set(runState(i)); card('<h2>Kein Problem</h2><p>Blättere zurück. Bei welchem Bild sieht dein Würfel gleich aus?</p><div class="row"><button class="grow" id="a"' + (i > 0 ? '' : ' disabled') + '>Bild davor</button><button class="grow" id="b"' + (i < max ? '' : ' disabled') + '>Bild danach</button></div><div class="stack" style="margin-top:10px"><button class="main" id="ok">So sieht er aus</button><button id="new">Keines passt: neu fotografieren</button></div>'); on('#a', () => { i--; draw(); }); on('#b', () => { i++; draw(); }); on('#ok', () => { g.i = i; tock(); turnCard(); }); on('#new', () => scan()); }; draw();
 }
 function finish() {
   const t = save.run.t, n = save.run.a.length, rec = !save.fast || t < save.fast; way(); P.v.set(SOLVED);
   card('<h2>Ist dein Würfel gelöst?</h2><p>Alle ' + n + ' Züge sind gemacht. Jede Seite sollte jetzt eine Farbe haben.</p><div class="stack"><button class="main go" id="y">Ja, gelöst!</button><button id="no">Nein</button></div>');
   on('#no', () => findBack(n));
   on('#y', () => { if (rec) save.fast = t; save.solved++; save.run = null; store(); snd.win(); buzz([60, 60, 160]); confetti(); P.v.o.idle = true; on('#back', home); $('#back').textContent = 'Start';
-    card('<h2>Gewonnen!</h2><div class="score"><div><b>' + clockText(t) + '</b>' + (rec ? 'neuer Rekord' : 'deine Zeit') + '</div><div><b>' + n + '</b>Züge</div><div><b>' + save.solved + '</b>' + (save.solved == 1 ? 'Sieg' : 'Siege') + '</div></div><p>Verdreh ihn wieder und versuch, schneller zu sein.</p><div class="stack"><button class="main go" id="n">Noch einmal</button><button id="h">Zur Startseite</button></div>'); on('#n', scan); on('#h', home); });
+    card('<h2>Gewonnen!</h2><div class="score"><div><b>' + clockText(t) + '</b>' + (rec ? 'neuer Rekord' : 'deine Zeit') + '</div><div><b>' + n + '</b>Züge</div><div><b>' + save.solved + '</b>' + (save.solved == 1 ? 'Sieg' : 'Siege') + '</div></div><p>Verdreh ihn wieder und versuch, schneller zu sein.</p><div class="stack"><button class="main go" id="n">Noch einmal</button><button id="h">Zur Startseite</button></div>'); on('#n', () => scan()); on('#h', home); });
 }
 function ask(q, yes, f) { dlg.innerHTML = '<h2>' + q + '</h2><div class="row"><button class="main grow" id="yes">' + yes + '</button><button class="grow" id="no">Abbrechen</button></div>'; on('#yes', () => { dlg.close(); f(); }, dlg); on('#no', () => dlg.close(), dlg); dlg.showModal(); }
 
@@ -706,20 +890,21 @@ function analyse(c) { const s = canvasOf(c, c.width, c.height, 240), d = detect(
 const missing = () => ORDER.filter(c => !S[c]);
 const slots = () => ORDER.map(c => '<div class="face">' + (S[c] ? '<canvas data-t="' + c + '"></canvas>' : '<div class="empty"><i style="background:' + HEX[c] + '"></i>' + COLN[c] + '</div>') + '</div>').join('');
 const paintThumbs = (el = app) => el.querySelectorAll('canvas[data-t]').forEach(c => { const t = S[c.dataset.t]?.thumb; if (t) { c.width = c.height = 132; c.getContext('2d').drawImage(t, 0, 0); } });
-function scan() { S = {}; L = []; Solver.init(); scanView(); }
+let forLearn = false; // Fotos für den Lernbereich statt für das Spiel
+function scan(own) { forLearn = own === true; S = {}; L = []; Solver.init(); scanView(); }
 function scanView(note = '') {
   const m = missing();
   show(topBar('Würfel fotografieren') + (note || '<p>Ein Foto zeigt höchstens drei Seiten. Darum brauche ich sechs Fotos, eines pro Seite. <b>Reihenfolge und Drehung sind egal.</b></p>')
     + '<div class="faces">' + slots() + '</div><div class="row"><button class="main grow" id="cam">Kamera starten</button><label class="btn grow" for="pick">Fotos auswählen (alle 6 auf einmal)<input id="pick" class="vh" type="file" accept="image/*" multiple></label></div>'
     + '<p style="margin-top:14px">Halte jede Seite gerade in die Kamera, bei gutem Licht. Lampenlicht ist kein Problem, aber vermeide Spiegelungen und Schatten.</p><p><button class="plain" id="hand" style="padding-left:0">Farben von Hand eingeben</button></p><input id="shot" class="vh" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">');
-  paintThumbs(); on('#back', home); on('#cam', camera); on('#hand', () => { S = {}; L = []; review(Object.fromEntries(ORDER.map(c => [c, Array(9).fill(c)]))); });
+  paintThumbs(); on('#back', () => forLearn ? learn() : home()); on('#cam', camera); on('#hand', () => { S = {}; L = []; review(Object.fromEntries(ORDER.map(c => [c, Array(9).fill(c)]))); });
   $('#pick').onchange = e => files([...e.target.files]); $('#shot').onchange = e => files([...e.target.files]);
 }
 async function files(list) {
   if (!list.length) return;
   const bad = []; let i = 0;
   for (const f of list) {
-    show(topBar('Fotos auslesen') + '<h2>Foto ' + (++i) + ' von ' + list.length + '</h2><p>Ich suche den Würfel.</p><div class="faces">' + slots() + '</div>'); paintThumbs(); on('#back', scan);
+    show(topBar('Fotos auslesen') + '<h2>Foto ' + (++i) + ' von ' + list.length + '</h2><p>Ich suche den Würfel.</p><div class="faces">' + slots() + '</div>'); paintThumbs(); on('#back', () => scan(forLearn));
     await new Promise(r => setTimeout(r, 30));
     const url = URL.createObjectURL(f);
     try { const im = new Image(); im.src = url; await im.decode(); const c = canvasOf(im, im.naturalWidth, im.naturalHeight, 900), a = analyse(c); if (a.score < 1.9) bad.push(f.name); else addFace(c, a.quad, a.score, undefined, true); } catch { bad.push(f.name); }
@@ -773,8 +958,8 @@ function reviewView() {
   show(topBar('Stimmen die Farben?') + '<div class="note ' + (ok ? 'good' : 'bad') + '" aria-live="polite">' + (ok ? (R.fixed ? 'Ein paar Felder waren unklar, ich habe sie ergänzt. Vergleiche kurz.' : many ? 'Es gibt mehrere Möglichkeiten, wie die Seiten zusammengehören. Vergleiche unten.' : 'Alles passt zusammen. Dieser Würfel ist lösbar.') : problem() + ' Tippe die Seite an und verbessere sie.') + '</div>'
     + '<div class="faces">' + ORDER.map(c => '<button class="face' + (!ok && R.unsure[c]?.length ? ' warn' : '') + '" data-f="' + c + '" aria-label="Seite ' + COLN[c] + ' bearbeiten">' + (S[c] ? '<canvas data-t="' + c + '"></canvas>' : '') + '<span class="g9' + (S[c] ? '' : ' solid') + '">' + R.faces[c].map((x, i) => '<i class="' + (!ok && R.unsure[c]?.includes(i) ? 'q' : '') + '" style="background:' + HEX[x] + '"></i>').join('') + '</span></button>').join('') + '</div>'
     + (ok ? '<div class="play" style="flex:none;grid-template-rows:auto"><div class="cube" style="height:min(38vh,320px)"><canvas id="rv"></canvas></div></div>' + (many ? '<button class="ghost" id="oth">Sieht anders aus (' + (R.k + 1) + ' von ' + R.sols.length + ')</button>' : '') + '<button class="main" id="ok" style="margin-top:12px">Stimmt, los geht’s</button>' : '') + '<p style="margin-top:12px"><button class="plain" id="re" style="padding-left:0">Neu fotografieren</button></p>');
-  paintThumbs(); on('#back', home); on('#re', scan); app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => editFace(b.dataset.f));
-  if (ok) { new CubeView($('#rv')).set(R.sols[R.k]); on('#ok', () => { const s = R.sols[R.k]; if (isSolved(s)) ask('Dieser Würfel ist schon gelöst. Verdreh ihn zuerst!', 'Verstanden', home); else start(s); }); on('#oth', () => { R.k = (R.k + 1) % R.sols.length; reviewView(); }); }
+  paintThumbs(); on('#back', () => forLearn ? learn() : home()); on('#re', () => scan(forLearn)); app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => editFace(b.dataset.f));
+  if (ok) { new CubeView($('#rv')).set(R.sols[R.k]); on('#ok', () => { const s = R.sols[R.k]; if (isSolved(s)) ask('Dieser Würfel ist schon gelöst. Verdreh ihn zuerst!', 'Verstanden', home); else if (forLearn) ownStart(s); else start(s); }); on('#oth', () => { R.k = (R.k + 1) % R.sols.length; reviewView(); }); }
 }
 function editFace(c) {
   let col = 'w', frame = false; const f = R.faces[c].slice();
@@ -796,113 +981,7 @@ function editFace(c) {
   };
   draw(); dlg.showModal();
 }
-// ---------- Kurz erklärt ----------
-const first = f => save.intro ? f() : basics(() => { save.intro = true; store(); f(); });
-function basics(then) {
-  let v; const kind = n => new Set(SLOT.map((_, i) => i).filter(i => PIECE_OF[i].length == n)), page = (h, b) => { show(topBar('Kurz erklärt') + '<div class="play two"><div class="cube"><canvas id="cv"></canvas></div><div class="card">' + h + '<button class="main" id="ok" style="width:100%;margin-top:12px">' + b + '</button></div></div>'); v = new CubeView($('#cv')); on('#back', learn); };
-  const one = () => {
-    page('<h2>Drei Arten von Steinen</h2><p>Tippe sie an:</p><div class="opts"><button data-n="1"><span><b>Mitte</b>, eine Farbe. Sie sagt, welche Farbe die Seite bekommt.</span></button><button data-n="2"><span><b>Kante</b>, zwei Farben.</span></button><button data-n="3"><span><b>Ecke</b>, drei Farben.</span></button></div>', 'Weiter');
-    const pick = n => { v.set(SOLVED, { mask: kind(n) }); app.querySelectorAll('[data-n]').forEach(b => b.classList.toggle('sel', b.dataset.n == n)); }; app.querySelectorAll('[data-n]').forEach(b => b.onclick = () => pick(+b.dataset.n)); pick(1); on('#ok', two);
-  };
-  const two = () => {
-    page('<h2>Diese Züge gibt es</h2><p>Gelb im kleinen Bild ist der Teil, den du drehst. Tippe einen Zug an und schau zu.</p><div class="pad">' + PADK.map(m => '<button data-m="' + m + '">' + icon(m, 40) + '<small>' + SAY[m].replace(' drehen', '') + '</small></button>').join('') + '</div>', 'Verstanden');
-    v.set(SOLVED); app.querySelectorAll('[data-m]').forEach(b => b.onclick = async () => { const m = b.dataset.m, s = v.q ? move(v.state, v.q.m) : v.state; v.set(s, { arrow: m }); snd.turn(); const w = v; await new Promise(r => setTimeout(r, 450)); if (w.o.arrow == m && w.cv.isConnected) { w.o.arrow = null; w.turn(m, 420); } }); on('#ok', then);
-  };
-  one();
-}
-
-// ---------- Lösen und Üben ----------
-let G = null, V = null;
-function train(k) { G = { k, stack: [], round: 0 }; board(); trainRound(); }
-function trainRound() { let s, t; do { s = scramble(G.k); t = nextTask(s, false); } while (!t.alg.length); G.round++; load(s, false); }
-function board() {
-  show(topBar('').replace('Zurück', 'Beenden') + '<div class="play"><div class="dots" aria-hidden="true">' + STAGES.map(() => '<i></i>').join('') + '</div><div class="cube"><canvas id="cv" aria-label="3D-Würfel, zum Drehen ziehen"></canvas><div class="tools"><button id="rear">Rückseite</button><button id="full">Alle Farben</button></div></div><div class="card" id="card" aria-live="polite"></div></div>');
-  V = new CubeView($('#cv')); G.full = false; G.rear = false;
-  on('#back', learn);
-  on('#rear', () => { G.rear = !G.rear; $('#rear').textContent = G.rear ? 'Vorderseite' : 'Rückseite'; G.rear ? V.look(VIEW0.yaw + Math.PI, -.5) : V.look(VIEW0.yaw, VIEW0.pitch); });
-  on('#full', () => { G.full = !G.full; $('#full').textContent = G.full ? 'Wichtige Farben' : 'Alle Farben'; paint(); });
-}
-function load(s, tw) {
-  const t = nextTask(s, tw);
-  G.t = t; G.i = 0; G.busy = false; G.auto = false; G.steps = [...(t.hold ? [t.hold] : []), ...t.prep, ...t.alg]; G.pre = G.steps.length - t.alg.length; G.lead = t.hold ? 1 : 0;
-  const st = t.stage; G.lvl = t.alg.length ? helpLevel(st) : 0; G.gate = G.lvl > 0; G.miss = 0; G.hint = false; G.passed = false; G.focus = t.focus ? PIECES[t.focus.join()].map(i => t.ready[i]) : null;
-  const a = ALGS_OF[st].find(x => x[0] == t.id); G.unit = a ? parse(a[1]).length : 0;
-  G.states = [s]; for (const m of G.steps) G.states.push(move(G.states.at(-1), m));
-  $('.top b').textContent = (st + 1) + '. ' + STAGES[st].name; app.querySelectorAll('.dots i').forEach((d, i) => d.className = i < st ? 'd' : i == st ? 'n' : '');
-  step();
-}
-const paint = arrow => { const s = G.states[G.i]; if (arrow !== undefined) G.arrow = arrow; if (!G.rear) V.look(VIEW0.yaw, G.t.id == 'boden' && G.t.stage == 0 && G.i >= G.pre && G.i < G.steps.length ? -.45 : VIEW0.pitch); V.set(s, { mask: G.full ? null : maskFor(G.t.stage, s), focus: G.focus, arrow: G.arrow }); };
-const card = h => { $('#card').innerHTML = h; };
-const chips = () => { let h = ''; G.steps.forEach((m, i) => { const c = i < G.i ? 'd' : i == G.i ? 'n' : ''; if (i == G.pre && i) h += '<span class="gap"></span>'; const secret = G.gate && i >= G.pre; h += '<span class="' + c + (m[0] == 'y' ? ' hold' : '') + '">' + (secret ? '?' : icon(m, 34)) + '</span>'; }); return '<div class="strip">' + h + '</div>'; };
-function title() {
-  const t = G.t, r = t.ready, F = COLN[center(r, 'F')], Q = COLN[center(r, 'R')], cs = STAGES[t.stage].cases[t.id];
-  const piece = G.focus && G.focus.map(c => COLN[c]).sort((a, b) => (b == 'Weiß') - (a == 'Weiß') || (b == 'Gelb') - (a == 'Gelb')).join('-');
-  if (G.i < G.pre) return G.steps[G.i][0] == 'y' ? ['', 'Dreh den ganzen Würfel, bis die Mitte vorne <b>' + F + '</b> und rechts <b>' + Q + '</b> ist. Weiß bleibt oben.'] : ['', piece ? 'So kommt der Stein <b>' + piece + '</b> an die richtige Stelle.' : 'So kommt die obere Reihe an die richtige Stelle.'];
-  return [cs[0], (t.stage == 1 ? '' : '<b>' + STAGES[t.stage].ask + '</b> ' + cs[0] + '. ') + cs[1]];
-}
-function step() {
-  const t = G.t, st = STAGES[t.stage];
-  if (G.i >= G.steps.length) return done();
-  if (G.i == G.pre && G.gate) return G.lvl == 1 ? quiz() : memory();
-  paint(G.steps[G.i]); const [, p] = title(), m = G.steps[G.i], k = G.unit && t.alg.length > G.unit && G.i >= G.pre ? '<span class="badge">Runde ' + (((G.i - G.pre) / G.unit | 0) + 1) + ' von ' + t.alg.length / G.unit + '</span>' : '';
-  card(holdAs(center(G.states[G.i + (m[0] == 'y')], 'F')) + '<div class="now">' + icon(m, 72) + '<div><span class="badge">Zug ' + (G.i + 1) + ' von ' + G.steps.length + '</span>' + k + '<h2>' + SAY[m] + '</h2></div></div><p>' + p + '</p>' + (G.steps.length > 1 ? chips() : '') + '<div class="row"><button id="pv" ' + (G.i || G.stack.length ? '' : 'disabled') + '>Zug zurück</button><button class="main grow" id="nx">' + 'Weiter' + '</button></div>'
-    + '<p style="margin:8px 0 0"><button class="plain" id="au" style="padding-left:0">Zeig mir alle Züge</button>' + '</p>');
-  on('#nx', next); on('#pv', prev); on('#au', () => { if (G.busy) return; peek(); });
-}
-async function next() {
-  if (G.busy) return; G.busy = true; const g = G, m = G.steps[G.i], t = G.t; snd.turn(); buzz(15); V.o.arrow = null; await V.turn(m, 280); if (g != G || t != G.t || !$('#card')) return; G.i++; G.busy = false; step();
-}
-async function peek() { // vorspielen, danach steht der Würfel wieder am Anfang dieses Zuges
-  const g = G, from = G.i, end = G.gate ? G.pre : G.steps.length; G.busy = true; app.querySelectorAll('#card button').forEach(b => b.disabled = true);
-  for (let i = from; i < end; i++) { V.set(G.states[i], { mask: G.full ? null : maskFor(G.t.stage, G.states[i]), focus: G.focus, arrow: G.steps[i] }); await new Promise(r => setTimeout(r, 420)); if (g != G || !V.cv.isConnected) return; V.o.arrow = null; snd.turn(); await V.turn(G.steps[i], 380); if (g != G || !V.cv.isConnected) return; }
-  await new Promise(r => setTimeout(r, 700)); if (g != G || !V.cv.isConnected) return; G.busy = false; step();
-}
-function prev() {
-  if (G.busy) return;
-  if (G.i) { G.i--; if (G.i < G.pre) G.gate = G.lvl > 0 && !G.passed; step(); }
-  else if (G.stack.length) { const p = G.stack.pop(); load(p.start, p.stage == 7 && p.tw); G.gate = false; G.i = G.steps.length - 1; step(); }
-}
-function quiz() {
-  paint(null); const t = G.t, st = STAGES[t.stage], right = st.cases[t.id][0]; let o = Object.entries(st.cases).filter(([k]) => k != t.id && k != 'fertig').map(x => x[1][0]).concat(st.fake || []);
-  if (o.length < 2 && st.cases.fertig) o.push(st.cases.fertig[0]);
-  o = o.sort(() => Math.random() - .5).slice(0, 3).concat(right).sort(() => Math.random() - .5);
-  card('<span class="badge">Frage</span><h2>' + st.ask + '</h2>' + '<div class="opts">' + o.map(x => '<button>' + x + '</button>').join('') + '</div><button class="plain" id="tip" style="padding-left:0">Zeig es mir</button>');
-  app.querySelectorAll('.opts button').forEach((b, i) => b.onclick = () => {
-    if (o[i] == right) { snd.ok(); if (!G.miss) gain(t.stage, 1, 5); G.gate = false; G.passed = true; step(); }
-    else { G.miss++; snd.no(); buzz(80); b.classList.add('no', 'shake'); b.disabled = true; }
-  });
-  on('#tip', () => { G.gate = false; G.passed = true; G.miss++; step(); });
-}
-const PADK = ['R', "R'", 'L', "L'", 'U', "U'", 'D', "D'", 'F', "F'", 'F2', 'U2'];
-function memory() {
-  G.gate = true; const t = G.t, n = G.unit, cs = STAGES[t.stage].cases[t.id], from = G.pre; let k = 0, bad = 0;
-  paint(null);
-  const draw = () => {
-    card('<span class="badge">Jetzt du</span><h2>' + cs[0] + '</h2><p>Welche Züge kommen jetzt? Tippe sie der Reihe nach an.' + (t.alg.length > n ? ' Nur die erste Runde.' : '') + '</p><div class="strip">' + t.alg.slice(0, n).map((m, i) => '<span class="' + (i < k ? 'd' : i == k ? 'n' : '') + '">' + (i < k || (i == k && G.hint) ? icon(m, 34) : '?') + '</span>').join('') + '</div><div class="pad">' + PADK.map(m => '<button data-m="' + m + '">' + icon(m, 40) + '<small>' + SAY[m].replace(' drehen', '') + '</small></button>').join('') + '</div><button class="plain" id="tip" style="padding-left:0">Tipp</button>');
-    app.querySelectorAll('.pad button').forEach(b => b.onclick = async () => {
-      const want = t.alg[k];
-      if (b.dataset.m != want) { bad++; snd.no(); buzz(80); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); if (bad % 2 == 0) { G.hint = true; draw(); } return; }
-      snd.turn(); G.hint = false; k++; const g = G; draw(); V.turn(want, 220);
-      if (k == n) { gain(t.stage, bad ? -1 : 1, 9, 2); if (!bad) snd.ok(); G.gate = false; G.passed = true; G.i = from + n; V.finish(); if (g == G) step(); }
-    });
-    on('#tip', () => { bad++; G.hint = true; draw(); });
-  };
-  draw();
-}
-function done() {
-  const t = G.t, st = STAGES[t.stage]; G.arrow = null; paint(null); snd.ok(); G.passed = false;
-  if (G.lvl == 0 && t.alg.length) gain(t.stage, 1, 2);
-  G.stack.push({ start: t.start, stage: t.stage, tw: false });
-  card('<h2>Richtig!</h2>' + starHtml(save.pts[t.stage]).replace('class="stars"', 'class="stars" style="color:#cfc6e0"').replaceAll('<i>', '<i style="color:#d9a800">') + '<p style="margin-top:8px"><b>Merk dir:</b> ' + st.rule + '</p><div class="row"><button class="main grow" id="n">Nächste Aufgabe</button><button id="h">Fertig</button></div>'); on('#n', () => { G.stack = []; trainRound(); }); on('#h', learn);
-}
-
-// ---------- Spickzettel und Stoppuhr ----------
-const EX = {};
-function example(st, id) { const k = st + id; if (!EX[k]) for (let i = 0; i < 500 && !EX[k]; i++) { let s = scramble(st), t, g = 0; while ((t = nextTask(s, false)) && t.stage == st && g++ < 9) { if (t.id == id) { EX[k] = t; break; } if (st == 7) break; s = t.end; } } return EX[k]; }
-function sheet() {
-  show(topBar('Spickzettel') + '<div class="sheet">' + STAGES.map((s, i) => '<div class="card"><h2>' + (i + 1) + '. ' + s.name + '</h2><p>' + s.rule + '</p>' + ALGS_OF[i].map(([id, a, n]) => '<div class="case"><canvas data-k="' + i + '" data-id="' + id + '"></canvas><div><h3>' + (i == 1 ? 'Farbe passt zur Mitte' : s.cases[id][0]) + '</h3><div class="strip">' + (i == 0 && id == 'x' ? '' : parse(a).map(m => '<figure>' + icon(m, 40) + '<figcaption>' + SAY[m].replace(' drehen', '') + '</figcaption></figure>').join('')) + (n ? '<b style="align-self:center">Alles ' + n + '-mal</b>' : '') + '</div></div></div>').join('') + '</div>').join('') + '</div>');
-  on('#back', learn); const l = [...app.querySelectorAll('.case canvas')]; const run = () => { const c = l.shift(); if (!c || !c.isConnected) return; const t = example(+c.dataset.k, c.dataset.id); if (t) { c.width = c.height = 220; paintCube(c.getContext('2d'), 220, 220, t.ready, { mask: maskFor(+c.dataset.k, t.ready), focus: t.focus && PIECES[t.focus.join()].map(i => t.ready[i]), view: c.dataset.id == 'boden' ? { yaw: .66, pitch: -.5 } : [4].includes(+c.dataset.k) ? { yaw: .5, pitch: 1 } : VIEW0, time: 400 }); } setTimeout(run, 0); }; run();
-}
+// ---------- Stoppuhr ----------
 function clock() {
   const sc = []; let last = ''; while (sc.length < 20) { const f = 'URFDL'[Math.random() * 5 | 0]; if (f == last) continue; last = f; sc.push(f + ['', "'", '2'][Math.random() * 3 | 0]); }
   let t0 = 0, run = false; const fmt = ms => { const s = ms / 1000, m = s / 60 | 0; return m + ':' + (s % 60).toFixed(1).padStart(4, '0'); };
@@ -911,7 +990,7 @@ function clock() {
   el.onclick = go; on('#ss', go); on('#back', learn);
 }
 window.goBack = () => { if (dlg.open) { dlg.close(); return true; } const b = $('#back'); if (b) { b.click(); return true; } return false; };
-window.__t = { get G() { return G; }, get R() { return R; }, get V() { return V; }, get P() { return P; }, save: () => save, SOLVED, scramble };
+window.__t = { mv: move, solved: isSolved, get G() { return G; }, get V() { return V; }, get R() { return R; }, get P() { return P; }, save: () => save, SOLVED, scramble };
 home();
 
 }</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
