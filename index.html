@@ -402,31 +402,73 @@ function detect(im) {
   return best;
 }
 // ---------- Farben zuordnen ----------
-const hsv = ([r, g, b]) => { const M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m; let h = 0; if (d) h = M == r ? ((g - b) / d + 6) % 6 : M == g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, M ? d / M : 0, M]; };
-const HUE = { r: [1, 9], o: [23, 9], y: [58, 14], g: [128, 34], b: [217, 32] }, hd = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
-const colCost = (rgb, hues = HUE) => { const [h, s] = hsv(rgb), o = { w: (s / .27) ** 2 }; for (const c in hues) o[c] = (hd(h, hues[c][0]) / hues[c][1]) ** 2 + (Math.max(0, .42 - s) / .09) ** 2; return o; };
-const nearest = rgb => { const c = colCost(rgb); return Object.keys(c).sort((a, b) => c[a] - c[b])[0]; };
-// 54 Farben -> jede Farbe genau 9-mal (ungarische Methode)
+// Kein fester Farbwert: Alle Felder werden miteinander verglichen. Lampenlicht verschiebt alle Farben gemeinsam,
+// deshalb werden mehrere Lichtfarben durchprobiert und die Farbgruppen danach an die echten Felder angepasst.
+const LET = 'wrgyob', PROTO = { w: [1, 1, 1], r: [1, .08, .08], g: [.1, 1, .3], y: [1, .96, .05], o: [1, .42, .03], b: [.08, .47, 1] };
+const feat = ([r, g, b]) => { const m = Math.max(r, g, b, 12); return [r / m, g / m, b / m]; }; // Farbe ohne Helligkeit
+const fd2 = (a, b) => (a[0] - b[0]) ** 2 + 1.6 * (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+const GAINS = []; for (const r of [.7, .82, .92, 1, 1.12, 1.28, 1.45]) for (const b of [.5, .65, .8, .92, 1, 1.15, 1.35]) GAINS.push([r, 1, b]);
+// Zeilen auf Spalten verteilen, kleinste Summe (ungarische Methode), höchstens so viele Zeilen wie Spalten
 function assign(cost) {
-  const n = cost.length, u = Array(n + 1).fill(0), v = Array(n + 1).fill(0), p = Array(n + 1).fill(0), way = Array(n + 1).fill(0);
+  const n = cost.length, M = cost[0].length, u = Array(n + 1).fill(0), v = Array(M + 1).fill(0), p = Array(M + 1).fill(0), way = Array(M + 1).fill(0);
   for (let i = 1; i <= n; i++) {
-    p[0] = i; let j0 = 0; const mn = Array(n + 1).fill(Infinity), used = Array(n + 1).fill(false);
-    do { used[j0] = true; const i0 = p[j0]; let d = Infinity, j1; for (let j = 1; j <= n; j++) if (!used[j]) { const c = cost[i0 - 1][j - 1] - u[i0] - v[j]; if (c < mn[j]) { mn[j] = c; way[j] = j0; } if (mn[j] < d) { d = mn[j]; j1 = j; } } for (let j = 0; j <= n; j++) if (used[j]) { u[p[j]] += d; v[j] -= d; } else mn[j] -= d; j0 = j1; } while (p[j0]);
+    p[0] = i; let j0 = 0; const mn = Array(M + 1).fill(Infinity), used = Array(M + 1).fill(false);
+    do { used[j0] = true; const i0 = p[j0]; let d = Infinity, j1; for (let j = 1; j <= M; j++) if (!used[j]) { const c = cost[i0 - 1][j - 1] - u[i0] - v[j]; if (c < mn[j]) { mn[j] = c; way[j] = j0; } if (mn[j] < d) { d = mn[j]; j1 = j; } } for (let j = 0; j <= M; j++) if (used[j]) { u[p[j]] += d; v[j] -= d; } else mn[j] -= d; j0 = j1; } while (p[j0]);
     do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
   }
-  const r = []; for (let j = 1; j <= n; j++) r[p[j] - 1] = j - 1; return r;
+  const r = []; for (let j = 1; j <= M; j++) if (p[j]) r[p[j] - 1] = j - 1; return r;
 }
-// cells: {y:[9 rgb],...} (Schlüssel = Mittelfarbe) -> {faces, unsure}
-function readFaces(cells) {
-  const keys = Object.keys(cells), L = 'yogwrb', flat = keys.flatMap(k => cells[k].map((rgb, i) => ({ k, i, rgb })));
-  const hues = JSON.parse(JSON.stringify(HUE)); // Farbton der Mitten nachjustieren
-  for (const k of keys) if (hues[k]) { const h = hsv(cells[k][4])[0], d = ((h - hues[k][0] + 540) % 360) - 180; if (Math.abs(d) < 14) hues[k][0] += d * .6; }
-  const cs = flat.map(f => colCost(f.rgb, hues)), faces = {}, unsure = {};
-  let res = cs.map(c => Object.keys(c).sort((a, b) => c[a] - c[b])[0]);
-  if (keys.length == 6 && [...L].some(c => res.filter(x => x == c).length != 9))
-    res = assign(cs.map((c, i) => Array.from({ length: 54 }, (_, j) => { const col = L[j / 9 | 0]; return flat[i].i == 4 ? (col == flat[i].k ? 0 : 1e4) : Math.min(60, c[col]); }))).map(j => L[j / 9 | 0]);
-  flat.forEach((f, i) => { (faces[f.k] ||= [])[f.i] = f.i == 4 ? f.k : res[i]; const o = Object.values(cs[i]).sort((a, b) => a - b); if (f.i != 4 && (o[1] - o[0] < 1.2 || cs[i][res[i]] > o[0])) (unsure[f.k] ||= []).push(f.i); });
-  return { faces, unsure };
+// list: 1 bis 6 Seiten mit je 9 rgb. Ergebnis: mögliche Deutungen, beste zuerst: {mid: Mittelfarbe je Seite, lab, cost, sum}
+function readings(list) {
+  const F = list.flatMap(c => c.map(feat)), mids = list.map((_, i) => i * 9 + 4), rest = F.map((_, i) => i).filter(i => i % 9 != 4);
+  const fit = (P, exact) => {
+    const C = F.map(f => [...LET].map(c => Math.min(1.2, fd2(f, P[c])) * 100)), lab = [];
+    assign(mids.map(i => C[i])).forEach((j, k) => lab[mids[k]] = j);
+    if (exact) assign(rest.map(i => Array.from({ length: 48 }, (_, j) => C[i][j >> 3]))).forEach((j, k) => lab[rest[k]] = j >> 3);
+    else for (const i of rest) lab[i] = C[i].indexOf(Math.min(...C[i]));
+    let sum = 0; const n = Array(6).fill(0); lab.forEach((j, i) => { sum += C[i][j]; n[j]++; });
+    if (!exact) for (const x of n) sum += Math.max(0, x - 9) * 4;
+    return { C, lab, sum };
+  };
+  const starts = GAINS.map(g => { const P = {}; for (const c of LET) P[c] = feat(PROTO[c].map((v, i) => v * g[i] * 255)); const pr = (Math.log(g[0]) ** 2 + Math.log(g[2]) ** 2 * .5) * 25; return { P, pr, s: fit(P).sum + pr }; }).sort((a, b) => a.s - b.s).slice(0, 8);
+  const out = [], seen = new Set();
+  for (const { P: P0, pr } of starts) {
+    let P = P0, r;
+    for (let k = 0; k < 5; k++) { // Gruppenmitte nachziehen, neu verteilen
+      r = fit(P, true); const Q = {};
+      [...LET].forEach((c, j) => { const own = F.filter((_, i) => r.lab[i] == j), w = 1.5; Q[c] = [0, 1, 2].map(ch => (P0[c][ch] * w + own.reduce((t, f) => t + f[ch], 0)) / (w + own.length)); }); P = Q;
+    }
+    r = fit(P, true); let away = 0; for (const c of LET) away += fd2(P[c], P0[c]) * 60;
+    const key = r.lab.join(''); if (seen.has(key)) continue; seen.add(key);
+    out.push({ mid: mids.map(i => LET[r.lab[i]]), lab: r.lab.map(j => LET[j]), cost: r.C, sum: r.sum + away + pr });
+  }
+  return out.sort((a, b) => a.sum - b.sum);
+}
+const nearest = rgb => { const f = feat(rgb); return [...LET].sort((a, b) => fd2(f, PROTO[a]) - fd2(f, PROTO[b]))[0]; };
+// Ist das dieselbe Seite wie vorhin? Vergleicht die Mitte und das Muster in allen vier Drehungen
+function sameFace(a, b) {
+  const A = a.map(feat), B = b.map(feat), mid = Math.sqrt(fd2(A[4], B[4])); if (mid < .15) return true; if (mid > .36) return false;
+  let best = 9, o = [0, 1, 2, 3, 4, 5, 6, 7, 8]; for (let r = 0; r < 4; r++) { best = Math.min(best, A.reduce((t, f, i) => t + Math.sqrt(fd2(f, B[o[i]])), 0) / 9); o = [6, 3, 0, 7, 4, 1, 8, 5, 2].map(i => o[i]); }
+  return best < .21;
+}
+const faceShift = (a, b) => a.reduce((t, c, i) => t + Math.sqrt(fd2(feat(c), feat(b[i]))), 0) / 9; // Unterschied zweier Kamerabilder
+// Sechs Seiten -> {keys: Mittelfarbe je Seite, faces, unsure, sols, fixed}. Nimmt die wahrscheinlichste Deutung, die ein lösbarer Würfel ist.
+function readCube(list, ms = 1500) {
+  const R = readings(list), end = Date.now() + ms, build = (r, lab) => { const faces = {}; r.mid.forEach((c, k) => faces[c] = lab.slice(k * 9, k * 9 + 9)); return faces; };
+  const soft = r => { const u = {}; r.lab.forEach((c, i) => { if (i % 9 == 4) return; const own = r.cost[i][LET.indexOf(c)], alt = Math.min(...r.cost[i].filter((_, j) => LET[j] != c)); if (alt - own < 5) (u[r.mid[i / 9 | 0]] ||= []).push(i % 9); }); return u; };
+  const done = (r, lab, sols, fixed) => ({ keys: r.mid, faces: build(r, lab), unsure: soft(r), sols, fixed });
+  let best = null; const take = (r, lab, extra) => { const t = r.sum + extra; if (best && t >= best.t) return; const sols = assemble(build(r, lab)); if (sols.length) best = { t, v: done(r, lab, sols, extra > 0) }; };
+  for (const r of R) take(r, r.lab, 0);
+  for (const r of R) { // unsichere Felder tauschen, billigster Tausch zuerst
+    if (best && best.t <= r.sum) continue;
+    const c = (i, x) => r.cost[i][LET.indexOf(x)], sw = [];
+    for (let i = 0; i < 54; i++) if (i % 9 != 4) for (let j = 0; j < i; j++) if (j % 9 != 4 && r.lab[i] != r.lab[j]) { const d = c(i, r.lab[j]) + c(j, r.lab[i]) - c(i, r.lab[i]) - c(j, r.lab[j]); if (d < 60) sw.push([d, i, j]); }
+    sw.sort((a, b) => a[0] - b[0]); const top = sw.slice(0, 40), all = sw.slice(0, 120).map(x => [x[0], [x]]);
+    for (let a = 0; a < top.length; a++) for (let b = 0; b < a; b++) all.push([top[a][0] + top[b][0], [top[a], top[b]]]);
+    all.sort((a, b) => a[0] - b[0]);
+    for (const [d, l] of all) { if (Date.now() > end || (best && r.sum + d >= best.t)) break; const lab = r.lab.slice(); for (const [, i, j] of l) [lab[i], lab[j]] = [lab[j], lab[i]]; take(r, lab, Math.max(d, .001)); }
+  }
+  return best ? best.v : done(R[0], R[0].lab, [], false);
 }
 
 // ---------- 3D-Würfel auf Canvas ----------
@@ -647,24 +689,30 @@ function finish() {
 function ask(q, yes, f) { dlg.innerHTML = '<h2>' + q + '</h2><div class="row"><button class="main grow" id="yes">' + yes + '</button><button class="grow" id="no">Abbrechen</button></div>'; on('#yes', () => { dlg.close(); f(); }, dlg); on('#no', () => dlg.close(), dlg); dlg.showModal(); }
 
 // ---------- Scannen ----------
-let S = {}, stream = null, camRun = 0; // S: Farbe -> {rgb, quad, src, thumb, score}
+let S = {}, L = [], stream = null, camRun = 0; // L: Seiten {rgb, quad, src, thumb, score}, S: Mittelfarbe -> Seite
 const ORDER = [...'yogwrb'];
 function stopCam() { camRun++; stream?.getTracks().forEach(t => t.stop()); stream = null; }
 const canvasOf = (src, w, h, max) => { const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d', { willReadFrequently: true }).drawImage(src, 0, 0, c.width, c.height); return c; };
 const pixels = c => c.getContext('2d').getImageData(0, 0, c.width, c.height);
 const flat = (c, q) => { const n = 132, o = document.createElement('canvas'); o.width = o.height = n; const x = o.getContext('2d'), d = x.createImageData(n, n), im = pixels(c); for (let i = 0; i < n * n; i++) { const p = px(im, ...bil(q, (i % n + .5) / n, ((i / n | 0) + .5) / n)); d.data.set([...p, 255], i * 4); } x.putImageData(d, 0, 0); return o; };
-function addFace(src, quad, score) { const rgb = readCells(pixels(src), quad), c = nearest(rgb[4]); S[c] = { rgb, quad, src, score, thumb: flat(src, quad) }; return c; }
+// Welche Seite welche Mittelfarbe hat, ergibt sich erst aus dem Vergleich aller Seiten
+function relabel() { S = {}; if (L.length) readings(L.map(f => f.rgb))[0].mid.forEach((c, i) => S[c] = L[i]); }
+function addFace(src, quad, score, rgb = readCells(pixels(src), quad), better = false) {
+  const f = { rgb, quad, src, score, thumb: flat(src, quad) }, k = L.findIndex(x => sameFace(x.rgb, rgb));
+  if (k < 0) { if (L.length < 6) L.push(f); } else if (!better || score > L[k].score) L[k] = f;
+  relabel(); return ORDER.find(c => S[c] == f);
+}
 function analyse(c) { const s = canvasOf(c, c.width, c.height, 240), d = detect(pixels(s)), k = c.width / s.width; const quad = d ? d.quad.map(p => [p[0] * k, p[1] * k]) : [[.25, .25], [.75, .25], [.75, .75], [.25, .75]].map(([a, b]) => [a * c.width, b * c.height]); return { quad, score: d ? d.score : 0 }; }
 const missing = () => ORDER.filter(c => !S[c]);
 const slots = () => ORDER.map(c => '<div class="face">' + (S[c] ? '<canvas data-t="' + c + '"></canvas>' : '<div class="empty"><i style="background:' + HEX[c] + '"></i>' + COLN[c] + '</div>') + '</div>').join('');
 const paintThumbs = (el = app) => el.querySelectorAll('canvas[data-t]').forEach(c => { const t = S[c.dataset.t]?.thumb; if (t) { c.width = c.height = 132; c.getContext('2d').drawImage(t, 0, 0); } });
-function scan() { S = {}; Solver.init(); scanView(); }
+function scan() { S = {}; L = []; Solver.init(); scanView(); }
 function scanView(note = '') {
   const m = missing();
   show(topBar('Würfel fotografieren') + (note || '<p>Ein Foto zeigt höchstens drei Seiten. Darum brauche ich sechs Fotos, eines pro Seite. <b>Reihenfolge und Drehung sind egal.</b></p>')
     + '<div class="faces">' + slots() + '</div><div class="row"><button class="main grow" id="cam">Kamera starten</button><label class="btn grow" for="pick">Fotos auswählen (alle 6 auf einmal)<input id="pick" class="vh" type="file" accept="image/*" multiple></label></div>'
-    + '<p style="margin-top:14px">Halte jede Seite gerade in die Kamera, bei gutem Licht. Rot und Orange sind im Dunkeln schwer zu unterscheiden.</p><p><button class="plain" id="hand" style="padding-left:0">Farben von Hand eingeben</button></p><input id="shot" class="vh" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">');
-  paintThumbs(); on('#back', home); on('#cam', camera); on('#hand', () => { S = {}; review(Object.fromEntries(ORDER.map(c => [c, Array(9).fill(c)]))); });
+    + '<p style="margin-top:14px">Halte jede Seite gerade in die Kamera, bei gutem Licht. Lampenlicht ist kein Problem, aber vermeide Spiegelungen und Schatten.</p><p><button class="plain" id="hand" style="padding-left:0">Farben von Hand eingeben</button></p><input id="shot" class="vh" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">');
+  paintThumbs(); on('#back', home); on('#cam', camera); on('#hand', () => { S = {}; L = []; review(Object.fromEntries(ORDER.map(c => [c, Array(9).fill(c)]))); });
   $('#pick').onchange = e => files([...e.target.files]); $('#shot').onchange = e => files([...e.target.files]);
 }
 async function files(list) {
@@ -674,7 +722,7 @@ async function files(list) {
     show(topBar('Fotos auslesen') + '<h2>Foto ' + (++i) + ' von ' + list.length + '</h2><p>Ich suche den Würfel.</p><div class="faces">' + slots() + '</div>'); paintThumbs(); on('#back', scan);
     await new Promise(r => setTimeout(r, 30));
     const url = URL.createObjectURL(f);
-    try { const im = new Image(); im.src = url; await im.decode(); const c = canvasOf(im, im.naturalWidth, im.naturalHeight, 900), a = analyse(c); if (a.score < 1.9) bad.push(f.name); else addFace(c, a.quad, a.score); } catch { bad.push(f.name); }
+    try { const im = new Image(); im.src = url; await im.decode(); const c = canvasOf(im, im.naturalWidth, im.naturalHeight, 900), a = analyse(c); if (a.score < 1.9) bad.push(f.name); else addFace(c, a.quad, a.score, undefined, true); } catch { bad.push(f.name); }
     URL.revokeObjectURL(url);
   }
   const m = missing(); if (!m.length) return review();
@@ -689,17 +737,19 @@ async function camera() {
   stream = st; const run = camRun, v = $('video'), ov = $('.cam canvas'), msg = $('.msg'); paintThumbs(); v.srcObject = st; try { await v.play(); } catch { }
   on('#back', () => { stopCam(); scanView(); });
   const grab = () => { const w = v.videoWidth, h = v.videoHeight, s = Math.min(w, h), c = document.createElement('canvas'); c.width = c.height = Math.min(720, s); c.getContext('2d', { willReadFrequently: true }).drawImage(v, (w - s) / 2, (h - s) / 2, s, s, 0, 0, c.width, c.height); return c; };
-  let last = '', count = 0;
-  const take = (c, a) => { const k = addFace(c, a.quad, a.score); snd.ok(); buzz(60); $('#box').classList.remove('flash'); void $('#box').offsetWidth; $('#box').classList.add('flash'); $('.faces').innerHTML = slots(); paintThumbs(); last = ''; count = 0; const m = missing(); if (!m.length) { stopCam(); review(); return; } msg.textContent = COLN[k] + ' habe ich. Dreh zur nächsten Seite, es fehlen ' + m.length + '.'; };
+  let last = null, frames = [], held = null; // held: eben aufgenommene Seite, solange sie noch im Bild ist
+  const take = (c, a, rgb) => { const k = addFace(c, a.quad, a.score, rgb), f = S[k]; snd.ok(); buzz(60); $('#box').classList.remove('flash'); void $('#box').offsetWidth; $('#box').classList.add('flash'); $('.faces').innerHTML = slots(); paintThumbs(); last = null; frames = []; held = f; const m = missing(); if (!m.length) { stopCam(); review(); return; } msg.textContent = COLN[k] + ' habe ich. Dreh zur nächsten Seite, es fehlen ' + m.length + '.'; };
   on('#snap', () => { if (v.videoWidth) { const c = grab(); take(c, analyse(c)); } });
   const tick = () => {
     if (run != camRun || !v.isConnected) return;
     if (v.videoWidth) {
       const c = grab(), a = analyse(c), x = ov.getContext('2d'); ov.width = ov.height = 480; const good = a.score > 2.4;
       if (good) { const k = 480 / c.width; x.strokeStyle = '#ff4fd8'; x.lineWidth = 7; x.lineJoin = 'round'; x.beginPath(); a.quad.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0] * k, p[1] * k)); x.closePath(); x.stroke(); }
-      const sig = good ? readCells(pixels(c), a.quad).map(nearest).join('') : ''; count = sig && sig == last ? count + 1 : 0; last = sig;
-      if (sig && !S[sig[4]]) { msg.textContent = 'Still halten'; if (count >= 2) take(c, a); }
-      else if (sig && count > 3) msg.textContent = COLN[sig[4]] + ' habe ich schon. Dreh weiter, es fehlt: ' + missing().map(k => COLN[k]).join(', ');
+      // Erst auslösen, wenn drei Bilder hintereinander gleich aussehen. Gemerkt wird ihr Mittelwert.
+      const rgb = good ? readCells(pixels(c), a.quad) : null; frames = rgb && last && faceShift(rgb, last) < .07 ? [...frames, rgb].slice(-4) : rgb ? [rgb] : []; last = rgb;
+      let old = rgb && L.find(f => sameFace(f.rgb, rgb)); if (rgb && held) { if (faceShift(held.now || held.rgb, rgb) < .16) { held.now = rgb; old = L.includes(held) ? held : old; } else held = null; }
+      if (rgb && !old) { msg.textContent = 'Still halten'; if (frames.length >= 3) take(c, a, rgb.map((v, i) => v.map((_, k) => frames.reduce((t, f) => t + f[i][k], 0) / frames.length))); }
+      else if (old && frames.length > 3) msg.textContent = COLN[ORDER.find(k => S[k] == old)] + ' habe ich schon. Dreh weiter, es fehlt: ' + missing().map(k => COLN[k]).join(', ');
       if (run != camRun) return;
     }
     setTimeout(tick, 70);
@@ -710,17 +760,9 @@ async function camera() {
 let R = null; // {faces, unsure, sols, k}
 function review(manual) {
   if (manual) R = { faces: manual, unsure: {} };
-  else R = readFaces(Object.fromEntries(ORDER.map(c => [c, S[c].rgb])));
-  R.sols = assemble(R.faces); if (!manual && !R.sols.length) repair();
+  else { R = readCube(L.map(f => f.rgb)); S = {}; R.keys.forEach((c, i) => S[c] = L[i]); }
+  if (manual) R.sols = assemble(R.faces);
   R.k = 0; reviewView();
-}
-function repair() { // unsichere Felder paarweise tauschen, bis der Würfel aufgeht
-  const all = ORDER.flatMap(c => S[c].rgb.map((rgb, i) => { const k = colCost(rgb), v = Object.values(k).sort((a, b) => a - b); return { c, i, d: v[1] - v[0] }; })).filter(x => x.i != 4).sort((a, b) => a.d - b.d).slice(0, 18), hit = [];
-  for (let a = 0; a < all.length; a++) for (let b = 0; b < a; b++) {
-    const A = all[a], B = all[b], x = R.faces[A.c][A.i], y = R.faces[B.c][B.i]; if (x == y) continue;
-    R.faces[A.c][A.i] = y; R.faces[B.c][B.i] = x; const s = assemble(R.faces); if (s.length) hit.push([A, B, y, x, s]); R.faces[A.c][A.i] = x; R.faces[B.c][B.i] = y;
-  }
-  if (hit.length == 1) { const [A, B, y, x, s] = hit[0]; R.faces[A.c][A.i] = y; R.faces[B.c][B.i] = x; R.sols = s; R.fixed = true; }
 }
 function problem() {
   const all = ORDER.flatMap(c => R.faces[c]), n = ORDER.map(c => [c, all.filter(x => x == c).length]).filter(x => x[1] != 9);
@@ -738,18 +780,18 @@ function editFace(c) {
   let col = 'w', frame = false; const f = R.faces[c].slice();
   const draw = () => {
     dlg.innerHTML = '<h2>Seite mit Mitte ' + COLN[c] + '</h2>' + (frame ? '<p>Zieh die vier Punkte auf die Ecken der Würfelseite.</p><div class="edit" id="fr" style="aspect-ratio:' + S[c].src.width + '/' + S[c].src.height + '"><canvas></canvas></div><div class="row"><button class="main grow" id="fok">Neu auslesen</button><button class="grow" id="fno">Abbrechen</button></div>'
-      : '<p>Farbe wählen, dann das Feld antippen.</p><div class="edit">' + (S[c] ? '<canvas data-t="' + c + '"></canvas>' : '') + '<div class="g9' + (S[c] ? '' : ' solid') + '">' + f.map((x, i) => '<button data-i="' + i + '" aria-label="Feld ' + (i + 1) + ': ' + COLN[x] + '"' + (i == 4 ? ' disabled style="opacity:1"' : '') + '><i style="background:' + HEX[x] + '"></i></button>').join('') + '</div></div><div class="pal">' + ORDER.map(k => '<button data-c="' + k + '" aria-label="' + COLN[k] + '" aria-pressed="' + (k == col) + '" style="background:' + HEX[k] + '"></button>').join('') + '</div><div class="row"><button class="main grow" id="sv">Übernehmen</button>' + (S[c] ? '<button class="grow" id="fa">Rahmen verschieben</button>' : '') + '</div>');
+      : '<p>Farbe wählen, dann das Feld antippen.</p><div class="edit">' + (S[c] ? '<canvas data-t="' + c + '"></canvas>' : '') + '<div class="g9' + (S[c] ? '' : ' solid') + '">' + f.map((x, i) => '<button data-i="' + i + '" aria-label="Feld ' + (i + 1) + ': ' + COLN[x] + '"' + (i == 4 ? ' disabled style="opacity:1"' : '') + '><i style="background:' + HEX[x] + '"></i></button>').join('') + '</div></div><div class="pal">' + ORDER.map(k => '<button data-c="' + k + '" aria-label="' + COLN[k] + '" aria-pressed="' + (k == col) + '" style="background:' + HEX[k] + '"></button>').join('') + '</div><div class="row"><button class="main grow" id="sv">Übernehmen</button>' + (S[c] ? '<button class="grow" id="fa">Rahmen verschieben</button><button class="grow" id="fn">Diese Seite neu fotografieren</button>' : '') + '</div>');
     paintThumbs(dlg);
     dlg.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { col = b.dataset.c; draw(); });
     dlg.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { f[+b.dataset.i] = col; draw(); });
     on('#sv', () => { R.faces[c] = f; R.unsure[c] = []; R.fixed = false; R.sols = assemble(R.faces); R.k = 0; dlg.close(); reviewView(); }, dlg);
-    on('#fa', () => { frame = true; draw(); }, dlg); on('#fno', () => { frame = false; draw(); }, dlg);
+    on('#fa', () => { frame = true; draw(); }, dlg); on('#fn', () => { L = L.filter(x => x != S[c]); relabel(); dlg.close(); scanView('<div class="note">Mach nur diese eine Seite neu: Mitte <b>' + COLN[c] + '</b>. Die anderen fünf habe ich noch.</div>'); }, dlg); on('#fno', () => { frame = false; draw(); }, dlg);
     if (frame) {
       const cv = $('#fr canvas', dlg), src = S[c].src, q = S[c].quad.map(p => p.slice()); cv.width = src.width; cv.height = src.height; const x = cv.getContext('2d'), u = src.width / 30; let g = -1;
       const dr = () => { x.drawImage(src, 0, 0); x.strokeStyle = '#ff4fd8'; x.lineWidth = u / 4; for (let k = 0; k <= 3; k++) { x.beginPath(); x.moveTo(...bil(q, k / 3, 0)); x.lineTo(...bil(q, k / 3, 1)); x.moveTo(...bil(q, 0, k / 3)); x.lineTo(...bil(q, 1, k / 3)); x.stroke(); } q.forEach(p => { x.fillStyle = '#fff'; x.beginPath(); x.arc(...p, u, 0, 7); x.fill(); x.stroke(); }); };
       const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * src.width, (e.clientY - r.top) / r.height * src.height]; }; dr();
       cv.onpointerdown = e => { const p = pos(e); g = q.map((a, i) => [Math.hypot(a[0] - p[0], a[1] - p[1]), i]).sort((a, b) => a[0] - b[0])[0][1]; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = e => { if (g >= 0) { q[g] = pos(e); dr(); } }; cv.onpointerup = cv.onpointercancel = () => g = -1;
-      on('#fok', () => { const o = S[c]; o.quad = q; o.rgb = readCells(pixels(src), q); o.thumb = flat(src, q); o.rgb.forEach((v, i) => { if (i != 4) f[i] = nearest(v); }); frame = false; draw(); }, dlg);
+      on('#fok', () => { const o = S[c]; o.quad = q; o.rgb = readCells(pixels(src), q); o.thumb = flat(src, q); const n = readCube(L.map(x => x.rgb)); n.faces[n.keys[L.indexOf(o)]].forEach((v, i) => { if (i != 4) f[i] = v; }); frame = false; draw(); }, dlg);
     }
   };
   draw(); dlg.showModal();
